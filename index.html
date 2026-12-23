@@ -1,0 +1,1353 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0E9F6E"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="আমার হিসাব"><script>/* UI boot gate (no flash of the wrong design; lock screen first) */
+(function(){var r=document.documentElement;try{var b=JSON.parse(localStorage.getItem('amar-hisab-ui-boot')||'null');if(b&&b.ui&&b.ui!=='classic'){r.className+=' xboot';if(b.bg)r.style.background=b.bg}var q=JSON.parse(localStorage.getItem('amar-hisab-sec')||'null');if(q&&q.pin)r.setAttribute('data-locked','1')}catch(e){}
+var d;window.__ahxGate={p:new Promise(function(x){d=x}),done:function(){d()}};setTimeout(d,5000);setTimeout(function(){r.className=r.className.replace(' xboot','');if(!window.AHX||!AHX.sec)r.removeAttribute('data-locked')},9000)})();</script>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style><title>আমার হিসাব</title>
+
+
+<link rel="stylesheet" href="fonts.css">
+<style>
+/* Layout concept: one centred 480px phone column; deep-emerald hero card on a soft neutral ground; coloured emoji tiles carry category identity. */
+:root{
+  --bg:#F3F6F5;--card:#FFFFFF;--card2:#EDF2F1;--ink:#0D1B2A;--muted:#5B6878;--line:#E1E8E6;
+  --accent:#0E9F6E;
+  --accent-ink:color-mix(in srgb,var(--accent) 68%,#000);
+  --accent-soft:color-mix(in srgb,var(--accent) 12%,transparent);
+  --income:#0A8450;--income-soft:rgba(10,132,80,.12);
+  --expense:#D63F2E;--expense-soft:rgba(214,63,46,.11);
+  --transfer:#2D5BE3;--transfer-soft:rgba(45,91,227,.11);
+  --saving:#7C4DDB;--saving-soft:rgba(124,77,219,.12);
+  --shadow:0 1px 2px rgba(13,27,42,.05),0 10px 28px rgba(13,27,42,.07);
+  --scrim:rgba(8,16,30,.5);--on-solid:#fff;
+  --nav-bg:rgba(255,255,255,.92);
+  --font-bn:"Hind Siliguri","Noto Sans Bengali","Segoe UI",system-ui,sans-serif;
+  --font-en:"Inter","Hind Siliguri","Segoe UI",system-ui,-apple-system,sans-serif;
+  --ff:var(--font-bn);
+}
+:root[lang="en"]{--ff:var(--font-en)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0A1020;--card:#121A2F;--card2:#1A2440;--ink:#E8EEF9;--muted:#95A2BB;--line:#243050;
+  --accent-ink:color-mix(in srgb,var(--accent) 62%,#fff);
+  --income:#34D399;--income-soft:rgba(52,211,153,.14);--expense:#FF7A6B;--expense-soft:rgba(255,122,107,.14);
+  --transfer:#7AA2FF;--transfer-soft:rgba(122,162,255,.15);--saving:#A98BFF;--saving-soft:rgba(169,139,255,.15);
+  --shadow:0 10px 28px rgba(0,0,0,.35);--scrim:rgba(0,0,0,.62);--on-solid:#0A1020;--nav-bg:rgba(13,20,37,.92);color-scheme:dark;}}
+:root[data-theme="dark"]{--bg:#0A1020;--card:#121A2F;--card2:#1A2440;--ink:#E8EEF9;--muted:#95A2BB;--line:#243050;
+  --accent-ink:color-mix(in srgb,var(--accent) 62%,#fff);
+  --income:#34D399;--income-soft:rgba(52,211,153,.14);--expense:#FF7A6B;--expense-soft:rgba(255,122,107,.14);
+  --transfer:#7AA2FF;--transfer-soft:rgba(122,162,255,.15);--saving:#A98BFF;--saving-soft:rgba(169,139,255,.15);
+  --shadow:0 10px 28px rgba(0,0,0,.35);--scrim:rgba(0,0,0,.62);--on-solid:#0A1020;--nav-bg:rgba(13,20,37,.92);color-scheme:dark;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-family:var(--ff);scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--ff);font-size:15px;line-height:1.5;margin:0;padding-block:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px;border-radius:10px}
+.app{max-width:480px;margin:0 auto;padding-bottom:128px}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+h1,h2,h3{margin:0;line-height:1.3}
+.sec-h{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 10px}
+.sec-h h2{font-size:16px;font-weight:700}
+.link{color:var(--accent-ink);font-weight:600;font-size:13px;padding:4px 2px;display:inline-flex;align-items:center;gap:4px}
+svg.i{display:block;flex:none}
+
+/* header */
+.top{display:flex;align-items:center;gap:12px;padding:14px 0 6px}
+.avatar{width:46px;height:46px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:18px;overflow:hidden;flex:none;border:2px solid var(--card);box-shadow:var(--shadow)}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.hello{min-width:0;flex:1}
+.hello b{display:block;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hello span{font-size:12.5px;color:var(--muted)}
+.ibtn{width:42px;height:42px;border-radius:14px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;position:relative;flex:none;transition:transform .15s}
+.ibtn:active{transform:scale(.92)}
+.ibtn .dot{position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--expense);border:2px solid var(--card)}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:16px}
+.hero{position:relative;overflow:hidden;color:#fff;border-radius:26px;padding:20px 18px 18px;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--accent) 74%,#000) 0%,color-mix(in srgb,var(--accent) 40%,#071722) 100%);
+  box-shadow:0 14px 34px color-mix(in srgb,var(--accent) 28%,transparent)}
+.hero::after{content:"";position:absolute;right:-46px;top:-52px;width:170px;height:170px;border-radius:50%;background:rgba(255,255,255,.07)}
+.hero>*{position:relative;z-index:1}
+.hero .lbl{font-size:13.5px;opacity:.85;display:flex;align-items:center;justify-content:space-between}
+.hero .lbl .eye{color:#fff;opacity:.85;padding:4px}
+.hero .big{font-size:38px;font-weight:800;letter-spacing:-.5px;line-height:1.25;margin:4px 0 2px}
+.hstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.hs{background:rgba(255,255,255,.13);border-radius:14px;padding:9px 10px;min-width:0}
+.hs small{display:block;font-size:11px;opacity:.82;line-height:1.3;min-height:29px}
+.hs b{font-size:14.5px;font-weight:700;display:block;white-space:nowrap}
+
+.mo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.mo-grid small{display:block;font-size:11.5px;color:var(--muted);line-height:1.3;min-height:30px}
+.mo-grid b{font-size:15.5px;font-weight:700;white-space:nowrap}
+.pos{color:var(--income)}.neg{color:var(--expense)}.blu{color:var(--transfer)}
+.bar-track{height:8px;border-radius:99px;background:var(--card2);margin-top:14px;overflow:hidden}
+.bar-fill{height:100%;border-radius:99px;background:var(--expense);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+
+.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wcard{text-align:left;border-radius:20px;padding:14px;position:relative;overflow:hidden;
+  background:color-mix(in srgb,var(--wc) 13%,var(--card));border:1px solid color-mix(in srgb,var(--wc) 28%,var(--line));transition:transform .15s}
+.wcard:active{transform:scale(.97)}
+.wcard .wi{width:38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--wc) 24%,var(--card));display:grid;place-items:center;font-size:20px}
+.wcard .wn{font-size:13px;color:var(--muted);margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wcard .wb{font-size:18px;font-weight:700;white-space:nowrap}
+
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.qbtn{border-radius:20px;padding:14px 6px 12px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:600;font-size:12.5px;line-height:1.3;text-align:center;transition:transform .15s}
+.qbtn:active{transform:scale(.95)}
+.qbtn .qi{width:46px;height:46px;border-radius:15px;display:grid;place-items:center}
+.q-in .qi{background:var(--income-soft);color:var(--income)}
+.q-ex .qi{background:var(--expense-soft);color:var(--expense)}
+.q-tr .qi{background:var(--transfer-soft);color:var(--transfer)}
+
+/* transactions */
+.txl{display:flex;flex-direction:column}
+.tx{display:flex;gap:12px;align-items:center;padding:11px 0;width:100%;text-align:left;border-bottom:1px solid var(--line)}
+.tx:last-child{border-bottom:0}
+.tx .em{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;flex:none;background:color-mix(in srgb,var(--tc,#888) 18%,var(--card))}
+.tx .mid{flex:1;min-width:0}
+.tx .t1{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .t2{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .t3{font-size:12px;color:var(--muted);opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-style:italic}
+.tx .amt{font-weight:700;font-size:15px;white-space:nowrap;text-align:right}
+.tx .amt small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
+.tx.in .amt{color:var(--income)}.tx.out .amt{color:var(--expense)}.tx.tr .amt{color:var(--transfer)}
+.dayh{display:flex;justify-content:space-between;align-items:baseline;margin:16px 2px 4px;font-size:12.5px;color:var(--muted);font-weight:600}
+.dayc{padding:2px 14px}
+
+/* chips, seg, fields */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none;margin:0 -2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:13.5px;font-weight:600;color:var(--muted);transition:all .15s;white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.seg{display:flex;background:var(--card2);border-radius:14px;padding:3px;gap:2px}
+.seg button{flex:1;padding:9px 6px;border-radius:11px;font-weight:600;font-size:13.5px;color:var(--muted);transition:all .15s;min-width:0}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.seg.t button.on[data-t="income"]{color:var(--income)}
+.seg.t button.on[data-t="expense"]{color:var(--expense)}
+.seg.t button.on[data-t="transfer"]{color:var(--transfer)}
+.lab{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin:16px 2px 7px}
+.inp{width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px;outline:none;min-height:48px;transition:border-color .15s}
+.inp:focus{border-color:var(--accent)}
+textarea.inp{min-height:80px;resize:vertical}
+.hint{font-size:12px;color:var(--muted);margin:6px 2px 0}
+.amtbox{display:flex;align-items:center;justify-content:center;gap:6px;margin:18px 0 8px}
+.amtbox span{font-size:34px;font-weight:700;color:var(--muted)}
+.amtbox input{border:0;background:none;outline:none;font-size:46px;font-weight:800;width:210px;max-width:62%;text-align:center;padding:0;font-variant-numeric:tabular-nums}
+.amtbox input::placeholder{color:var(--line)}
+.qa{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.qa .chip{padding:6px 13px;font-size:13px}
+.wsel{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wopt{text-align:left;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);display:flex;gap:10px;align-items:center;min-width:0;transition:all .15s}
+.wopt.on{border-color:var(--accent);background:var(--accent-soft)}
+.wopt .e{font-size:20px}
+.wopt div{min-width:0}
+.wopt b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wopt small{font-size:11.5px;color:var(--muted)}
+.cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cg-clip{max-height:236px;overflow:hidden}
+.copt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border-radius:14px;border:1.5px solid transparent;background:var(--card);font-size:11.5px;font-weight:600;line-height:1.25;text-align:center;min-width:0;transition:all .15s}
+.copt .e{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:21px;background:color-mix(in srgb,var(--cc) 20%,var(--card))}
+.copt span{max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.copt.on{border-color:var(--cc);background:color-mix(in srgb,var(--cc) 10%,var(--card))}
+.row2{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+.err{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--expense-soft);color:var(--expense);font-size:13.5px;font-weight:600}
+.warn{background:rgba(217,119,6,.14);color:#B45309}
+:root[data-theme="dark"] .warn{color:#FBBF24}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border-radius:16px;background:var(--accent);color:#fff;font-weight:700;font-size:16px;min-height:52px;transition:transform .15s,opacity .15s}
+.btn:active{transform:scale(.97)}
+.btn[disabled]{opacity:.55}
+.btn.in{background:var(--income);color:var(--on-solid)}.btn.ex{background:var(--expense);color:var(--on-solid)}.btn.tr{background:var(--transfer);color:var(--on-solid)}
+.btn.ghost{background:var(--card2);color:var(--ink)}
+.btn.danger{background:var(--expense-soft);color:var(--expense)}
+.btn.sm{width:auto;min-height:40px;padding:8px 16px;font-size:14px;border-radius:12px}
+.btns{display:grid;gap:10px;margin-top:18px}
+.btns.two{grid-template-columns:1fr 1fr}
+.swap-arrow{display:grid;place-items:center;color:var(--transfer);margin:8px 0 0}
+
+/* search */
+.search{display:flex;align-items:center;gap:8px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:0 12px;color:var(--muted)}
+.search input{flex:1;border:0;background:none;outline:none;padding:12px 0;min-width:0;font-size:15px}
+.sumstrip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 0}
+.sumstrip div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.sumstrip small{display:block;font-size:11px;color:var(--muted)}
+.sumstrip b{font-size:13.5px;white-space:nowrap}
+
+/* charts */
+.donut-wrap{display:flex;gap:14px;align-items:center}
+.donut{width:150px;flex:none;position:relative}
+.donut svg{width:100%;height:auto;transform:rotate(-90deg)}
+.donut circle{transition:stroke-dasharray .9s cubic-bezier(.2,.8,.2,1)}
+.donut .ctr{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none}
+.donut .ctr b{display:block;font-size:14px;line-height:1.2;font-weight:800}
+.donut .ctr small{font-size:11px;color:var(--muted)}
+.legend{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.lg{display:flex;align-items:center;gap:8px;font-size:12.5px;min-width:0}
+.lg i{width:10px;height:10px;border-radius:3px;flex:none}
+.lg span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg em{font-style:normal;color:var(--muted);font-size:11.5px}
+.lg b{font-weight:700;white-space:nowrap}
+.catlist .lgrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.catlist .lgrow:last-child{border-bottom:0}
+.catlist .e{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:17px;flex:none;background:color-mix(in srgb,var(--cc) 20%,var(--card))}
+.catlist .m{flex:1;min-width:0}
+.catlist .m b{font-size:13.5px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.catlist .m div.t{height:6px;border-radius:99px;background:var(--card2);margin-top:5px;overflow:hidden}
+.catlist .m div.t i{display:block;height:100%;border-radius:99px;background:var(--cc);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart text{fill:var(--muted);font-size:10px;font-family:var(--ff)}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .bar{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.chart.go .bar{transform:scaleY(1)}
+.chart .vl{fill:var(--ink);font-weight:700;font-size:10px}
+.keyrow{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-bottom:6px}
+.keyrow i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.pnav{display:flex;align-items:center;justify-content:space-between;margin:12px 0}
+.pnav b{font-size:15px}
+.stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat3 div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 10px}
+.stat3 small{display:block;font-size:11.5px;color:var(--muted);line-height:1.3;min-height:30px}
+.stat3 b{font-size:14.5px;white-space:nowrap}
+.wbar{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:13px}
+.wbar .n{width:112px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wbar .t{flex:1;height:10px;border-radius:99px;background:var(--card2);overflow:hidden}
+.wbar .t i{display:block;height:100%;border-radius:99px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.wbar b{min-width:64px;text-align:right;font-size:12.5px}
+.insight{display:flex;gap:10px;font-size:13.5px;padding:7px 0}
+.insight .e{font-size:18px}
+
+/* settings */
+.srow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);width:100%;text-align:left;min-height:52px}
+.srow:last-child{border-bottom:0}
+.srow .l{flex:1;min-width:0}
+.srow .l b{display:block;font-weight:600;font-size:14.5px}
+.srow .l small{color:var(--muted);font-size:12px}
+.srow .e{font-size:20px;width:30px;text-align:center;flex:none}
+.shead{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:24px 4px 8px}
+.sw{position:relative;width:48px;height:28px;flex:none}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:2}
+.sw i{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:background .2s}
+.sw i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.sw input:checked+i{background:var(--accent)}
+.sw input:checked+i::after{transform:translateX(20px)}
+.sw input:focus-visible+i{outline:2.5px solid var(--accent);outline-offset:2px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.swatch{width:34px;height:34px;border-radius:50%;background:var(--sc);border:3px solid var(--card);box-shadow:0 0 0 1.5px var(--line);display:grid;place-items:center;color:#fff}
+.swatch.on{box-shadow:0 0 0 2.5px var(--sc)}
+input[type=color]{width:34px;height:34px;border:0;padding:0;background:none;border-radius:50%;cursor:pointer}
+.emojis{display:flex;flex-wrap:wrap;gap:6px}
+.emojis button{width:42px;height:42px;border-radius:12px;font-size:21px;background:var(--card2);border:2px solid transparent}
+.emojis button.on{border-color:var(--accent);background:var(--accent-soft)}
+.pavatar{width:84px;height:84px;font-size:32px;margin:0 auto}
+
+/* sheet / toast / overlay */
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:50%;bottom:0;width:min(100%,480px);max-height:92%;overflow-y:auto;background:var(--bg);border-radius:26px 26px 0 0;z-index:51;
+  padding:10px max(18px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);overscroll-behavior:contain}
+.sheet.on{transform:translate(-50%,0)}
+.sheet .grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 12px}
+.sheet h3{font-size:18px;font-weight:700;margin:2px 0 4px}
+.sh-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sh-top .ibtn{width:38px;height:38px}
+.big-ic{width:68px;height:68px;border-radius:22px;display:grid;place-items:center;font-size:34px;margin:6px auto 8px}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;font-size:14px;margin-top:14px}
+.dl dt{color:var(--muted)}.dl dd{margin:0;text-align:right;font-weight:600;word-break:break-word}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:#13203A;color:#fff;padding:11px 16px;border-radius:14px;font-size:14px;font-weight:600;z-index:70;opacity:0;pointer-events:none;transition:all .25s;display:flex;gap:14px;align-items:center;max-width:min(92vw,440px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{color:#7CF0C0;font-weight:700;white-space:nowrap}
+.success{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .2s}
+.success.on{opacity:1}
+.success .box{background:var(--card);border-radius:28px;padding:26px 30px;text-align:center;min-width:240px;box-shadow:0 20px 60px rgba(0,0,0,.35);transform:scale(.9);transition:transform .3s cubic-bezier(.2,1.4,.4,1)}
+.success.on .box{transform:scale(1)}
+.success .ck{width:68px;height:68px;border-radius:50%;background:var(--accent);margin:0 auto 12px;display:grid;place-items:center}
+.success .ck path{stroke:#fff;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;stroke-dashoffset:30}
+.success.on .ck path{animation:draw .5s .15s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.success b{font-size:17px;display:block}
+.success small{color:var(--muted);font-size:13px}
+
+/* nav */
+.nav{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,480px);z-index:40;background:var(--nav-bg);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);align-items:end;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--muted);padding:4px 0;transition:color .15s}
+.nav button.on{color:var(--accent-ink)}
+.nav .fab{margin-top:-30px}
+.nav .fab span{width:58px;height:58px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 45%,transparent);border:4px solid var(--bg);transition:transform .2s}
+.nav .fab:active span{transform:scale(.92)}
+.nav .fab.on{color:var(--accent-ink)}
+
+/* states */
+.empty{text-align:center;padding:30px 20px;color:var(--muted)}
+.empty .e{font-size:44px;margin-bottom:6px}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.sk{border-radius:16px;background:linear-gradient(90deg,var(--card2) 25%,var(--line) 50%,var(--card2) 75%);background-size:200% 100%;animation:sh 1.2s infinite linear}
+@keyframes sh{to{background-position:-200% 0}}
+.banner{margin:10px 0;padding:12px 14px;border-radius:14px;font-size:13.5px;font-weight:600}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:700}
+.pill.in{background:var(--income-soft);color:var(--income)}.pill.out{background:var(--expense-soft);color:var(--expense)}.pill.tr{background:var(--transfer-soft);color:var(--transfer)}
+.notice{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.notice:last-child{border-bottom:0}
+.notice .e{font-size:22px}
+textarea.code{font-family:ui-monospace,Menlo,monospace;font-size:12px;min-height:160px}
+.view{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.chart .bar{transform:scaleY(1)}}
+
+</style>
+<link rel="stylesheet" href="css/fonts-x.css"><link rel="stylesheet" href="css/xui-base.css"><link rel="stylesheet" href="css/designs.css"><link rel="stylesheet" href="css/xui-pages.css">
+<style id="perf">
+*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.nav{background-color:var(--bg,#0f1320)!important}
+.fab span,.hart{animation:none!important}
+.tx{content-visibility:auto;contain-intrinsic-size:auto 62px}
+[data-a="backup"],[data-a="restore"],[data-act="backup"]{display:none!important}
+#keep{margin:10px 0;padding:12px;border:1px solid #f59e0b;border-radius:14px;font-size:13px}
+</style>
+</head><body>
+<div class="app" id="app"><main id="view"><div class="top"><div class="sk" style="width:46px;height:46px;border-radius:50%"></div><div style="flex:1"><div class="sk" style="height:16px;width:55%"></div><div class="sk" style="height:12px;width:35%;margin-top:6px"></div></div></div><div class="sk" style="height:190px;border-radius:26px;margin-top:8px"></div><div class="sk" style="height:120px;margin-top:14px"></div><div class="sk" style="height:150px;margin-top:14px"></div></main></div>
+<nav class="nav" id="nav" aria-label="Main"></nav>
+<div class="scrim" id="scrim" data-a="close"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="success" id="success" role="status"></div>
+<input type="file" id="avatarIn" accept="image/*" hidden>
+
+<script>
+/* [Bengali, English] */
+const DICT = {
+  appName: ['আমার হিসাব', 'My Taka'],
+  tab_home: ['হোম', 'Home'], tab_history: ['লেনদেন', 'Transactions'], tab_add: ['যোগ করুন', 'Add'], tab_reports: ['রিপোর্ট', 'Reports'], tab_settings: ['সেটিংস', 'Settings'],
+  today: ['আজ', 'Today'], yesterday: ['গতকাল', 'Yesterday'],
+  g_morning: ['সুপ্রভাত', 'Good morning'], g_noon: ['শুভ দুপুর', 'Good afternoon'], g_after: ['শুভ বিকেল', 'Good afternoon'], g_eve: ['শুভ সন্ধ্যা', 'Good evening'], g_night: ['শুভ রাত্রি', 'Good night'],
+  profile: ['প্রোফাইল', 'Profile'], notifications: ['বিজ্ঞপ্তি', 'Notifications'], settings: ['সেটিংস', 'Settings'],
+  tip_profile: ['প্রোফাইল ও সেটিংস খুলুন', 'Open profile & settings'], tip_notif: ['জরুরি বিজ্ঞপ্তি দেখুন', 'See alerts'], tip_settings: ['সেটিংস খুলুন', 'Open settings'],
+  tip_hide: ['ব্যালেন্স দেখান বা লুকান', 'Show or hide balance'], tip_wallet: ['ওয়ালেটের বিস্তারিত দেখুন', 'See wallet details'], tip_avatar: ['ছবি বদলান', 'Change photo'],
+  my_total: ['বর্তমানে আমার মোট টাকা', 'My total money right now'],
+  total_in: ['মোট টাকা পেয়েছি', 'Total received'], total_out: ['মোট খরচ করেছি', 'Total spent'], today_out: ['আজকের খরচ', 'Spent today'],
+  month_overview: ['এই মাসের হিসাব', 'This month'], m_in: ['এই মাসে পেয়েছি', 'Received this month'], m_out: ['এই মাসে খরচ করেছি', 'Spent this month'], m_left: ['এই মাসে অবশিষ্ট', 'Left this month'],
+  m_pct: ['এই মাসে পাওয়া টাকার {0}% খরচ হয়েছে', '{0}% of this month’s income is spent'],
+  m_note: ['মাসের হিসাব আলাদা। মোট টাকা মাস শেষে শূন্য হয় না।', 'Monthly figures are separate. Your total never resets.'],
+  wallets: ['ওয়ালেট', 'Wallets'], manage: ['পরিচালনা', 'Manage'],
+  q_add: ['টাকা যোগ করুন', 'Add money'], q_exp: ['খরচ লিখুন', 'Add expense'], q_tr: ['টাকা স্থানান্তর করুন', 'Transfer money'],
+  recent: ['সাম্প্রতিক লেনদেন', 'Recent transactions'], see_all: ['সব দেখুন', 'See all'],
+  empty_tx: ['এখনো কোনো লেনদেন নেই', 'No transactions yet'], empty_tx_s: ['প্রথমে “টাকা যোগ করুন” চেপে পাওয়া টাকা লিখে রাখুন।', 'Start by adding the money you received.'],
+  by_cat: ['খরচের বিভাগ অনুযায়ী বিশ্লেষণ', 'Spending by category'], this_month: ['এই মাস', 'This month'], full_report: ['পূর্ণ রিপোর্ট', 'Full report'], total: ['মোট', 'Total'], more_n: ['আরও {0}টি', '+{0} more'],
+  empty_cat: ['এখনো কোনো খরচ নেই', 'No expenses yet'], empty_cat_s: ['খরচ লিখলে এখানে বিভাগ অনুযায়ী ছবি দেখা যাবে।', 'Add an expense to see your breakdown.'], empty_cat_p: ['এই সময়ে কোনো খরচ লেখা হয়নি।', 'No expenses in this period.'],
+  today_sum: ['আজকের খরচের সারাংশ', 'Today’s spending'], n_tx: ['{0}টি লেনদেন', '{0} transactions'], top_cat: ['সবচেয়ে বেশি', 'Top'],
+  empty_today: ['আজ এখনো কোনো খরচ নেই', 'No spending today'], empty_today_s: ['আজকের খরচ লিখলে এখানে দেখা যাবে।', 'Today’s expenses will show up here.'],
+  n_welcome: ['স্বাগতম! এবার শুরু করুন', 'Welcome! Let’s get started'], n_welcome_s: ['প্রথমে যে টাকা পেয়েছেন সেটি যোগ করুন।', 'Add the money you have received first.'],
+  n_noexp: ['আজকের খরচ লেখা হয়নি', 'No expense recorded today'], n_noexp_s: ['সারাদিনের খরচ মনে করে লিখে ফেলুন।', 'Take a moment to log today’s spending.'],
+  n_neg: ['ওয়ালেটে ঘাটতি: {0}', 'Negative balance: {0}'], n_low: ['টাকা কমে গেছে: {0}', 'Running low: {0}'],
+  n_burn: ['এই মাসের খরচ অনেক বেড়ে গেছে', 'This month’s spending is high'], n_burn_s: ['এই মাসে পাওয়া টাকার {0}% খরচ হয়ে গেছে।', '{0}% of this month’s income is already spent.'],
+  n_backup: ['ব্যাকআপ নেওয়ার সময় হয়েছে', 'Time for a backup'], n_backup_s: ['আপনার ডেটা শুধু এই ডিভাইসে আছে। একটি কপি সরিয়ে রাখুন।', 'Your data lives only on this device. Keep a copy.'], backup: ['ব্যাকআপ নিন (JSON)', 'Back up (JSON)'],
+  n_none: ['সব ঠিক আছে', 'All good'], n_none_s: ['এখন কোনো বিজ্ঞপ্তি নেই।', 'Nothing needs your attention.'],
+  search_ph: ['খুঁজুন: নোট, বিভাগ, ওয়ালেট, টাকা…', 'Search note, category, wallet, amount…'],
+  f_today: ['আজ', 'Today'], f_yest: ['গতকাল', 'Yesterday'], f_week: ['এই সপ্তাহ', 'This week'], f_month: ['এই মাস', 'This month'], f_prev: ['আগের মাস', 'Last month'], f_custom: ['তারিখ বেছে নিন', 'Custom'], f_all: ['সব', 'All'],
+  from: ['থেকে', 'From'], to: ['পর্যন্ত', 'To'], income: ['আয়', 'Income'], expense: ['খরচ', 'Expense'], transfer: ['স্থানান্তর', 'Transfer'],
+  empty_search: ['কিছু পাওয়া যায়নি', 'Nothing found'], empty_search_s: ['অন্য শব্দ দিয়ে খুঁজে দেখুন।', 'Try a different word.'], empty_hist: ['এই সময়ে কোনো লেনদেন নেই', 'No transactions here'], empty_hist_s: ['অন্য সময় বেছে নিন বা নতুন লেনদেন যোগ করুন।', 'Pick another period or add a new one.'],
+  show_more: ['আরও {0}টি দেখান', 'Show {0} more'],
+  tx_detail: ['লেনদেনের বিস্তারিত', 'Transaction'], date: ['তারিখ', 'Date'], time: ['সময়', 'Time'], from_w: ['যে ওয়ালেট থেকে', 'From wallet'], to_w: ['যে ওয়ালেটে', 'To wallet'], wallet: ['ওয়ালেট', 'Wallet'], category: ['বিভাগ', 'Category'], source: ['উৎস', 'Source'], note: ['নোট', 'Note'], edited: ['সম্পাদনা', 'Edited'],
+  edit: ['সম্পাদনা', 'Edit'], delete: ['ডিলিট', 'Delete'], close: ['বন্ধ করুন', 'Close'], edit_tx: ['লেনদেন সম্পাদনা', 'Edit transaction'],
+  add_title: ['নতুন লেনদেন', 'New entry'], ty_income: ['টাকা যোগ', 'Add money'], ty_expense: ['খরচ', 'Expense'], ty_transfer: ['স্থানান্তর', 'Transfer'], amount: ['টাকার পরিমাণ', 'Amount'],
+  hint_income: ['যত টাকা পেয়েছেন লিখুন', 'Enter the amount you received'], hint_expense: ['যত টাকা খরচ হয়েছে লিখুন', 'Enter the amount you spent'], hint_transfer: ['এক ওয়ালেট থেকে আরেক ওয়ালেটে টাকা সরান। এটি আয় বা খরচ নয়।', 'Move money between wallets. It is not income or expense.'],
+  received_from: ['কার কাছ থেকে পেয়েছেন', 'Received from'], into_wallet: ['কোন ওয়ালেটে জমা হবে', 'Deposit into'], pay_from: ['কোন ওয়ালেট থেকে খরচ', 'Pay from'],
+  show_all: ['সব বিভাগ দেখুন', 'Show all categories'], show_less: ['কম দেখান', 'Show less'], tr_note: ['স্থানান্তরে মোট টাকা বদলায় না।', 'A transfer never changes your total.'],
+  note_opt: ['নোট (ঐচ্ছিক)', 'Note (optional)'], note_ph_income: ['যেমন: মাসের খরচ', 'e.g. monthly allowance'], note_ph_expense: ['যেমন: ভাত, ডাল ও সবজি', 'e.g. rice and curry'], note_ph_transfer: ['যেমন: বিকাশ থেকে নগদ তুললাম', 'e.g. cash out from bKash'],
+  save: ['সেভ করুন', 'Save'], update: ['আপডেট করুন', 'Update'], save_anyway: ['তবুও সেভ করুন', 'Save anyway'], warn_dup: ['একই লেনদেন একটু আগেই সেভ হয়েছে। আবার সেভ করতে চাইলে নিচের বাটনে চাপুন।', 'The same entry was just saved. Tap the button again to save it anyway.'],
+  err_amount: ['সঠিক টাকার পরিমাণ লিখুন (যেমন ১২০ বা ৫০.৫০)।', 'Enter a valid amount (for example 120 or 50.50).'], err_date: ['সঠিক তারিখ দিন।', 'Enter a valid date.'], err_future: ['ভবিষ্যতের তারিখ দেওয়া যাবে না।', 'The date cannot be in the future.'],
+  err_wallet: ['একটি ওয়ালেট বেছে নিন।', 'Choose a wallet.'], err_cat: ['খরচের বিভাগ বেছে নিন।', 'Choose a category.'], err_same: ['একই ওয়ালেটে স্থানান্তর করা যাবে না।', 'Choose two different wallets.'],
+  err_neg: ['“{0}” ওয়ালেটে এত টাকা নেই। এতে ব্যালেন্স হবে {1}। (সেটিংসে ঋণাত্মক ব্যালেন্স চালু করা যায়।)', '“{0}” does not have enough money. Balance would be {1}. (You can allow negative balances in Settings.)'],
+  err_generic: ['কিছু একটা ঠিক হয়নি। আবার চেষ্টা করুন।', 'Something went wrong. Please try again.'], err_save: ['ডেটা সেভ করা যায়নি! এখনই ব্যাকআপ নিন', 'Could not save data! Back up now'], err_img: ['ছবিটি পড়া যায়নি।', 'Could not read the image.'],
+  ok_income: ['টাকা যোগ হয়েছে', 'Money added'], ok_expense: ['খরচ সেভ হয়েছে', 'Expense saved'], ok_transfer: ['স্থানান্তর হয়েছে', 'Transfer done'], ok_edit: ['আপডেট হয়েছে', 'Updated'], now_bal: ['ওয়ালেটে এখন', 'Wallet balance'],
+  deleted: ['লেনদেন ডিলিট হয়েছে', 'Transaction deleted'], undo: ['ফিরিয়ে আনুন', 'Undo'], restored: ['ফিরিয়ে আনা হয়েছে', 'Restored'], sure_delete: ['নিশ্চিত? আবার চাপুন', 'Sure? Tap again'], deleted_ok: ['মুছে ফেলা হয়েছে', 'Deleted'], saved: ['সেভ হয়েছে ✓', 'Saved ✓'],
+  life_in: ['মোট পেয়েছি', 'Total received'], life_out: ['মোট খরচ', 'Total spent'], cur_bal: ['বর্তমান ব্যালেন্স', 'Current balance'],
+  p_day: ['দৈনিক', 'Daily'], p_week: ['সাপ্তাহিক', 'Weekly'], p_month: ['মাসিক', 'Monthly'], p_all: ['সব সময়', 'All time'], prev: ['আগের', 'Previous'], next: ['পরের', 'Next'], net: ['অবশিষ্ট', 'Net'], all_time: ['সব সময়', 'All time'],
+  daily_spend: ['দৈনিক খরচ', 'Daily spending'], monthly_spend: ['মাসিক খরচ', 'Monthly spending'], empty_spend: ['দেখানোর মতো খরচ নেই', 'No spending to show'], month_cmp: ['মাসিক তুলনা', 'Monthly comparison'],
+  trend: ['খরচের ধারা', 'Spending trend'], avg: ['গড়', 'Avg'], last30: ['শেষ ৩০ দিন', 'Last 30 days'], wallet_bal: ['ওয়ালেট অনুযায়ী ব্যালেন্স', 'Balance by wallet'],
+  insights: ['এক নজরে', 'Insights'], i_avg: ['দৈনিক গড় খরচ', 'Average per day'], i_topday: ['সবচেয়ে বেশি খরচের দিন', 'Highest spending day'], i_topcat: ['সবচেয়ে বেশি খরচের বিভাগ', 'Top category'], i_prev: ['আগের সময়ের তুলনায় খরচ', 'Spending vs previous period'],
+  change_photo: ['ছবি বদলান', 'Change photo'], remove: ['সরান', 'Remove'], profile_name: ['আপনার নাম', 'Your name'], name_ph: ['যেমন: রাকিব', 'e.g. Rakib'], app_name: ['অ্যাপের নাম', 'App name'], app_name_h: ['ফাঁকা রাখলে ডিফল্ট নাম থাকবে।', 'Leave empty to use the default name.'],
+  appearance: ['চেহারা ও ভাষা', 'Appearance & language'], theme: ['থিম', 'Theme'], th_light: ['হালকা', 'Light'], th_dark: ['ডার্ক', 'Dark'], th_sys: ['সিস্টেম', 'System'], language: ['ভাষা', 'Language'],
+  num_fmt: ['সংখ্যার ধরন', 'Number style'], nf_auto: ['ভাষা অনুযায়ী', 'Match language'], cur_fmt: ['টাকার লেখা', 'Currency display'], accent: ['প্রধান রং', 'Accent colour'], custom_color: ['নিজের পছন্দের রং', 'Custom colour'],
+  dash_cards: ['হোম স্ক্রিনের কার্ড', 'Home screen cards'], dc_stats: ['মোট পাওয়া / খরচ / আজকের খরচ', 'Total in / out / today'], dc_monthly: ['মাসের হিসাব', 'Monthly overview'], dc_wallets: ['ওয়ালেট', 'Wallets'], dc_quick: ['দ্রুত বাটন', 'Quick actions'], dc_recent: ['সাম্প্রতিক লেনদেন', 'Recent transactions'], dc_break: ['বিভাগ অনুযায়ী খরচ', 'Category breakdown'], dc_today: ['আজকের সারাংশ', 'Today’s summary'],
+  categories: ['খরচের বিভাগ', 'Expense categories'], add_wallet: ['নতুন ওয়ালেট যোগ করুন', 'Add a wallet'], add_cat: ['নতুন বিভাগ যোগ করুন', 'Add a category'],
+  rules: ['নিয়ম', 'Rules'], allow_neg: ['ঋণাত্মক ব্যালেন্সের অনুমতি', 'Allow negative balances'], allow_neg_s: ['বন্ধ থাকলে ওয়ালেটে যত টাকা আছে তার বেশি খরচ করা যাবে না।', 'When off, you cannot spend more than a wallet holds.'],
+  data: ['ডেটা ও নিরাপত্তা', 'Data & safety'], mem_only: ['শুধু মেমরি (বন্ধ করলে হারাবে!)', 'Memory only (lost on close!)'],
+  last_backup: ['শেষ ব্যাকআপ: {0}', 'Last backup: {0}'], never_backup: ['এখনো ব্যাকআপ নেওয়া হয়নি', 'No backup yet'], restore: ['রিস্টোর / ইমপোর্ট', 'Restore / import'], restore_s: ['JSON ব্যাকআপ বা CSV থেকে', 'From a JSON backup or CSV'],
+  csv: ['লেনদেন CSV এক্সপোর্ট', 'Export transactions (CSV)'], csv_s: ['এক্সেল বা শিটে খোলা যাবে', 'Opens in Excel or Sheets'], snaps: ['স্বয়ংক্রিয় সেভ-পয়েন্ট', 'Automatic save-points'], snaps_s: ['প্রতিদিনের কপি থেকে ফিরে যান', 'Go back to a daily copy'],
+  trash: ['সম্প্রতি মুছে ফেলা', 'Recently deleted'], n_deleted: ['{0}টি লেনদেন', '{0} transactions'], reset: ['সব ডেটা মুছে ফেলুন', 'Erase all data'],
+  storage: ['ডেটা সংরক্ষণ', 'Data storage'], storage_s: ['আপনার সব ডেটা শুধু এই ডিভাইসের ব্রাউজারে সংরক্ষিত।', 'All your data is stored only in this device’s browser.'], persisted: ['স্থায়ী সংরক্ষণ চালু', 'persistent storage on'],
+  cloud_note: ['ক্লাউড সিঙ্ক এই সংস্করণে নেই। তাই নিয়মিত JSON ব্যাকআপ নিয়ে রাখুন।', 'Cloud sync is not included in this version, so back up to JSON regularly.'],
+  install: ['হোম স্ক্রিনে ইনস্টল করুন', 'Install to home screen'], install_how: ['ইনস্টল করতে ব্রাউজারের মেনু (⋮) থেকে “Add to Home screen” বা “Install app” বেছে নিন।', 'To install, open the browser menu (⋮) and choose “Add to Home screen” or “Install app”.'],
+  safe_note: ['ডেটা আপনার ফোনেই থাকে', 'your data stays on your phone'],
+  edit_wallet: ['ওয়ালেট সম্পাদনা', 'Edit wallet'], name: ['নাম', 'Name'], wallet_ph: ['যেমন: ব্যাংক অ্যাকাউন্ট', 'e.g. Bank account'], icon: ['আইকন', 'Icon'], own_emoji: ['নিজের পছন্দের ইমোজিও লিখতে পারেন', 'You can also type your own emoji'], color: ['রং', 'Colour'],
+  opening: ['প্রারম্ভিক ব্যালেন্স', 'Opening balance'], opening_s: ['ঐচ্ছিক। এই ওয়ালেটে এখন যত টাকা আছে, সেটি “আয়” হিসেবে লেখা হবে।', 'Optional. Money already in this wallet; recorded as income.'],
+  reconcile: ['আসল টাকার সাথে মেলান', 'Match with real money'], reconcile_s: ['হাতের আসল টাকা বা অ্যাকাউন্টের ব্যালেন্স লিখুন। পার্থক্য আলাদা লেনদেন হিসেবে থাকবে।', 'Enter the real cash or account balance. The difference is saved as its own entry.'],
+  in_app: ['অ্যাপে হিসাব', 'In the app'], actual_ph: ['আসলে কত টাকা আছে', 'Actual amount'], match: ['মেলান', 'Match'],
+  err_name: ['একটি নাম লিখুন।', 'Enter a name.'], err_wallet_used: ['এই ওয়ালেটে লেনদেন আছে, তাই মুছে ফেলা যাবে না। নাম বা রং বদলাতে পারেন।', 'This wallet has transactions, so it cannot be deleted. You can rename or recolour it.'],
+  matched: ['ব্যালেন্স আগেই মিলে আছে ✓', 'Balance already matches ✓'], reconciled: ['ব্যালেন্স সমন্বয়', 'Balance adjustment'], reconciled_ok: ['{0} সমন্বয় করা হয়েছে', 'Adjusted by {0}'],
+  w_recv: ['পেয়েছে', 'Received'], w_spent: ['খরচ হয়েছে', 'Spent'], w_trf: ['স্থানান্তর (নেট)', 'Transfers (net)'], history: ['লেনদেনের ইতিহাস', 'History'], add_here: ['এখানে টাকা যোগ', 'Add money here'],
+  edit_cat: ['বিভাগ সম্পাদনা', 'Edit category'], cat_ph: ['যেমন: জিম', 'e.g. Gym'], cat_del_s: ['বিভাগ মুছলে এর খরচগুলো “অন্যান্য খরচ” বিভাগে চলে যাবে।', 'Deleting moves its expenses to “Other Expenses”.'], err_lastcat: ['শেষ বিভাগটি মুছে ফেলা যাবে না।', 'The last category cannot be deleted.'],
+  copy_hint: ['এখানে ফাইল সরাসরি ডাউনলোড হয় না। লেখাটি কপি করে নোটস বা ফাইলে সেভ করে রাখুন।', 'Files cannot be downloaded here directly. Copy the text and save it in a note or file.'], copy: ['কপি করুন', 'Copy'], copied: ['কপি হয়েছে ✓', 'Copied ✓'], copy_manual: ['লেখাটি চেপে ধরে নিজে কপি করুন', 'Select the text and copy it manually'], downloaded: ['{0} ডাউনলোড হয়েছে', '{0} downloaded'],
+  imp_help: ['আগে নেওয়া JSON ব্যাকআপ বা CSV ফাইল বেছে নিন, অথবা লেখা পেস্ট করুন।', 'Choose a JSON backup or CSV file, or paste its text.'], or_paste: ['অথবা এখানে পেস্ট করুন', 'Or paste here'], check: ['পরীক্ষা করুন', 'Check'],
+  err_empty: ['কিছু লিখুন বা ফাইল দিন।', 'Add some text or a file.'], err_json: ['লেখাটি পড়া যায়নি। সঠিক JSON ব্যাকআপ দিন।', 'Could not read it. Provide a valid JSON backup.'], err_notbackup: ['এটি “আমার হিসাব” এর ব্যাকআপ নয়।', 'This is not an Amar Hisab backup.'],
+  err_csv: ['CSV-র প্রথম সারি হতে হবে: date,time,type,category_or_source,wallet,to_wallet,amount_bdt,note', 'The first CSV row must be: date,time,type,category_or_source,wallet,to_wallet,amount_bdt,note'],
+  imp_found: ['{0}টি লেনদেন ও {1}টি ওয়ালেট পাওয়া গেছে', 'Found {0} transactions and {1} wallets'], merge: ['নতুনগুলো যোগ করুন', 'Add new ones'], replace: ['সব বদলে দিন', 'Replace all'],
+  merge_s: ['“যোগ করুন” বেছে নিলে বর্তমান ডেটা অক্ষত থাকে। “বদলে দিন” বেছে নিলে আগে একটি সেভ-পয়েন্ট তৈরি হয়, তারপর ডেটা বদলায়।', '“Add new ones” keeps your current data. “Replace all” saves a restore point first.'], sure_replace: ['নিশ্চিত? আবার চাপুন', 'Sure? Tap again'],
+  csv_found: ['CSV-তে {0}টি সারি পাওয়া গেছে', 'Found {0} rows in the CSV'], import: ['ইমপোর্ট করুন', 'Import'], imported: ['{0}টি নতুন লেনদেন যোগ হয়েছে', '{0} new transactions added'], csv_done: ['{0}টি যোগ হয়েছে, {1}টি বাদ গেছে', '{0} added, {1} skipped'], restored_ok: ['ডেটা ফিরে এসেছে ✓', 'Data restored ✓'],
+  snaps_help: ['অ্যাপ প্রতিদিন নিজে থেকে একটি কপি রাখে (শেষ ৭ দিন)। বড় পরিবর্তনের আগেও কপি রাখা হয়।', 'The app keeps a daily copy (last 7 days) and one before big changes.'], snap_before: ['পরিবর্তনের আগে', 'before a change'], snap_auto: ['স্বয়ংক্রিয়', 'automatic'], restore_btn: ['ফিরিয়ে আনুন', 'Restore'],
+  snaps_none: ['এখনো কোনো সেভ-পয়েন্ট নেই', 'No save-points yet'], snaps_none_s: ['লেনদেন যোগ করার পর অ্যাপ পরের বার খুললে তৈরি হবে।', 'Created the next time you open the app after adding entries.'],
+  trash_help: ['মুছে ফেলা লেনদেন এখানেই থাকে, নিজে থেকে মোছে না। ফিরিয়ে আনলে সব হিসাব আবার ঠিক হয়ে যায়।', 'Deleted entries stay here until you remove them. Restoring recalculates everything.'], trash_none: ['ট্র্যাশ খালি', 'Trash is empty'], trash_none_s: ['ডিলিট করা লেনদেন এখানে দেখা যাবে।', 'Deleted entries appear here.'], delete_forever: ['চিরতরে মুছুন', 'Delete forever'],
+  reset_warn: ['সব লেনদেন, ওয়ালেট ও সেটিংস মুছে যাবে। আগে একটি সেভ-পয়েন্ট রাখা হবে, সেখান থেকে ফেরা যাবে।', 'All entries, wallets and settings will be erased. A save-point is kept first so you can go back.'], reset_type: ['নিশ্চিত করতে “{0}” লিখুন', 'Type “{0}” to confirm'], reset_word: ['মুছুন', 'DELETE'], reset_done: ['সব ডেটা মুছে ফেলা হয়েছে', 'All data erased'],
+  welcome_t: ['আমার হিসাবে স্বাগতম', 'Welcome to My Taka'], welcome_s: ['আপনার টাকার হিসাব এখন হাতের মুঠোয়', 'Your money, clear and in your hands'], start: ['শুরু করুন', 'Get started']
+};
+
+'use strict';
+/* ================= helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+const SCHEMA = 1;
+const BN_D = '০১২৩৪৫৬৭৮৯';
+const toBnD = s => String(s).replace(/[0-9]/g, d => BN_D[d]);
+const toEnD = s => String(s).replace(/[০-৯]/g, d => BN_D.indexOf(d));
+
+/* ---- Dhaka time (UTC+6, no DST) ---- */
+const nowD = () => { const iso = new Date(Date.now() + 6 * 3600e3).toISOString(); return { date: iso.slice(0, 10), time: iso.slice(11, 16) }; };
+const todayStr = () => nowD().date;
+const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const fmtD = dt => dt.toISOString().slice(0, 10);
+const addDays = (s, n) => { const d = parseD(s); d.setUTCDate(d.getUTCDate() + n); return fmtD(d); };
+const addMonths = (s, n) => { const [y, m, d] = s.split('-').map(Number); const dt = new Date(Date.UTC(y, m - 1 + n, 1)); const last = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0)).getUTCDate(); dt.setUTCDate(Math.min(d, last)); return fmtD(dt); };
+const dowOf = s => parseD(s).getUTCDay();
+const weekStart = s => addDays(s, -((dowOf(s) + 1) % 7)); /* Bangladesh week: Saturday → Friday */
+const monthStart = s => s.slice(0, 8) + '01';
+const monthEnd = s => { const [y, m] = s.split('-').map(Number); return fmtD(new Date(Date.UTC(y, m, 0))); };
+const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(parseD(s)) && fmtD(parseD(s)) === s;
+
+/* ================= palette for categories ================= */
+function hsl2hex(h, s, l) { s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l); const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return '#' + [f(0), f(8), f(4)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join(''); }
+const catColor = i => hsl2hex((i * 137.508 + 18) % 360, 68, [52, 60, 46][i % 3]);
+
+/* ================= default data ================= */
+const CAT_DEFS = [
+  ['food', '🍛', 'খাবার', 'Food'], ['breakfast', '🍳', 'নাশতা', 'Breakfast'], ['lunch', '🍱', 'দুপুরের খাবার', 'Lunch'], ['dinner', '🍽️', 'রাতের খাবার', 'Dinner'],
+  ['tea', '☕', 'চা ও নাশতা', 'Tea & Snacks'], ['bus', '🚌', 'বাস ভাড়া', 'Bus Fare'], ['rickshaw', '🛺', 'রিকশা ভাড়া', 'Rickshaw Fare'], ['train', '🚆', 'ট্রেন ভাড়া', 'Train Fare'],
+  ['travel', '⛽', 'যাতায়াত', 'Transport'], ['books', '📚', 'বই', 'Books'], ['stationery', '✏️', 'খাতা ও কলম', 'Notebook & Pen'], ['study', '🎓', 'পড়াশোনা', 'Education'],
+  ['recharge', '📱', 'মোবাইল রিচার্জ', 'Mobile Recharge'], ['internet', '🌐', 'ইন্টারনেট', 'Internet'], ['clothes', '👕', 'পোশাক', 'Clothing'], ['shopping', '🛍️', 'কেনাকাটা', 'Shopping'],
+  ['medicine', '💊', 'ওষুধ', 'Medicine'], ['health', '🏥', 'চিকিৎসা', 'Healthcare'], ['fun', '🎮', 'বিনোদন', 'Entertainment'], ['gift', '🎁', 'উপহার', 'Gifts'],
+  ['care', '🧴', 'ব্যক্তিগত পরিচর্যা', 'Personal Care'], ['needs', '🏠', 'অন্যান্য প্রয়োজন', 'Other Needs'], ['other', '📦', 'অন্যান্য খরচ', 'Other Expenses']
+];
+const defaultCats = () => CAT_DEFS.map((d, i) => ({ id: d[0], emoji: d[1], color: catColor(i), bn: d[2], en: d[3], custom: null, order: i }));
+const SYS_CAT = { id: 'sys_adjust', emoji: '⚖️', color: '#64748B', bn: 'ব্যালেন্স সমন্বয়', en: 'Balance adjustment', custom: null, sys: true };
+const WALLET_DEFS = [['w_pocket', '👛', '#F59E0B', 'পকেটের টাকা', 'Pocket Cash'], ['w_wallet', '💵', '#14B8A6', 'মানিব্যাগের টাকা', 'Wallet Cash'], ['w_bkash', '📱', '#E2136E', 'বিকাশ', 'bKash'], ['w_savings', '🐷', '#8B5CF6', 'সঞ্চয়', 'Savings']];
+const defaultWallets = () => WALLET_DEFS.map((d, i) => ({ id: d[0], emoji: d[1], color: d[2], bn: d[3], en: d[4], custom: null, order: i }));
+const SOURCES = [
+  { id: 'family', emoji: '👨‍👩‍👧', bn: 'পরিবার থেকে পেয়েছি', en: 'Received from family' },
+  { id: 'gift', emoji: '🎁', bn: 'উপহার', en: 'Gift' },
+  { id: 'own', emoji: '💼', bn: 'নিজের আয়', en: 'Own income' },
+  { id: 'other', emoji: '✨', bn: 'অন্যান্য', en: 'Other' },
+  { id: 'adjust', emoji: '⚖️', bn: 'ব্যালেন্স সমন্বয়', en: 'Balance adjustment', sys: true },
+  { id: 'opening', emoji: '🏁', bn: 'প্রারম্ভিক ব্যালেন্স', en: 'Opening balance', sys: true }
+];
+const defaultSettings = () => ({
+  name: '', appName: null, lang: 'bn', numFmt: 'auto', curFmt: 'symbol', theme: 'system', accent: '#0E9F6E',
+  allowNegative: false, hideBalance: false, avatar: null, onboarded: false, lastBackup: null,
+  show: { stats: true, monthly: true, wallets: true, quick: true, recent: true, breakdown: true, today: true }
+});
+
+/* ================= state ================= */
+const S = { settings: defaultSettings(), wallets: [], cats: [], tx: [], v: 0, ready: false, storeMode: 'idb', saveError: null, lastSave: null };
+const bump = () => { S.v++; };
+
+/* ================= storage (IndexedDB → localStorage → memory) ================= */
+const Store = {
+  mode: 'idb', db: null, mem: null,
+  async init() {
+    try {
+      this.db = await new Promise((res, rej) => {
+        if (!window.indexedDB) return rej(new Error('no idb'));
+        const r = indexedDB.open('amar-hisab', 1);
+        r.onupgradeneeded = () => { const d = r.result; ['tx', 'wallets', 'cats', 'snap'].forEach(s => { if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' }); }); if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'key' }); };
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked'));
+        setTimeout(() => rej(new Error('timeout')), 15000);
+      });
+      this.mode = 'idb';
+      await this.importLegacy();
+    } catch (e) { throw new Error('স্টোরেজ খোলা যায়নি — আপনার ডেটা মোছা হয়নি। অ্যাপ বন্ধ করে আবার খুলুন। (Storage unavailable: ' + (e && e.message || e) + ')'); }
+    S.storeMode = this.mode;
+  },
+  /* older localStorage fallback data: add only what is missing, keep the original copy */
+  async importLegacy() {
+    const raw = localStorage.getItem('amar-hisab-ls'); if (!raw) return;
+    const has = await this.all('meta'); if (has.some(m => m.key === 'lsImported')) return;
+    const old = JSON.parse(raw), ops = [];
+    for (const s of ['tx', 'wallets', 'cats', 'snap', 'meta']) {
+      const k = s === 'meta' ? 'key' : 'id', ids = new Set((await this.all(s)).map(x => x[k]));
+      Object.values(old[s] || {}).forEach(o => { if (!ids.has(o[k])) ops.push({ op: 'put', s, o }); });
+    }
+    ops.push({ op: 'put', s: 'meta', o: { key: 'lsImported', value: true } });
+    await this.batch(ops);
+  },
+  _sync() { if (this.mode === 'ls') localStorage.setItem('amar-hisab-ls', JSON.stringify(this.mem)); },
+  all(s) {
+    if (this.mode !== 'idb') return Promise.resolve(Object.values((this.mem && this.mem[s]) || {}));
+    return new Promise((res, rej) => { const q = this.db.transaction(s).objectStore(s).getAll(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  },
+  batch(ops) {
+    if (!ops.length) return Promise.resolve();
+    if (this.mode !== 'idb') {
+      for (const o of ops) { const st = this.mem[o.s] || (this.mem[o.s] = {}); if (o.op === 'put') st[o.o.id ?? o.o.key] = o.o; else if (o.op === 'del') delete st[o.id]; else if (o.op === 'clear') this.mem[o.s] = {}; }
+      try { this._sync(); } catch (e) { return Promise.reject(e); }
+      return Promise.resolve();
+    }
+    return new Promise((res, rej) => {
+      const names = [...new Set(ops.map(o => o.s))]; const tr = this.db.transaction(names, 'readwrite', { durability: 'strict' });
+      try { for (const o of ops) { const st = tr.objectStore(o.s); if (o.op === 'put') st.put(o.o); else if (o.op === 'del') st.delete(o.id); else if (o.op === 'clear') st.clear(); } } catch (err) { tr.abort(); return rej(err); }
+      tr.oncomplete = () => res(); tr.onerror = () => rej(tr.error); tr.onabort = () => rej(tr.error || new Error('aborted'));
+    });
+  }
+};
+let _saveChain = Promise.resolve();
+function persist(ops) {
+  _saveChain = _saveChain.then(() => Store.batch(ops)).then(() => { S.saveError = null; S.lastSave = Date.now(); }).catch(e => { S.saveError = e; S.failAt = Date.now(); console.error('save failed', e); return resync().then(() => { if (window.onSaveError) window.onSaveError(e); }); });
+  return _saveChain;
+}
+/* after a failed write, show only what is really on disk */
+async function resync() {
+  try {
+    const [tx, w, c, m] = await Promise.all(['tx', 'wallets', 'cats', 'meta'].map(n => Store.all(n)));
+    S.tx = tx; S.wallets = w.sort((a, b) => a.order - b.order); S.cats = c.sort((a, b) => a.order - b.order);
+    const st = m.find(x => x.key === 'settings'); if (st) S.settings = Object.assign(defaultSettings(), st.value);
+    bump(); if (S.ready) render();
+  } catch (e) { console.error(e); }
+}
+const putSettings = () => ({ op: 'put', s: 'meta', o: { key: 'settings', value: S.settings } });
+
+async function loadAll() {
+  await Store.init();
+  const [tx, wallets, cats, metas] = await Promise.all([Store.all('tx'), Store.all('wallets'), Store.all('cats'), Store.all('meta')]);
+  const meta = Object.fromEntries(metas.map(m => [m.key, m.value]));
+  if (meta.settings) S.settings = Object.assign(defaultSettings(), meta.settings, { show: Object.assign(defaultSettings().show, meta.settings.show || {}) });
+  if (!meta.seeded) {
+    S.wallets = wallets.length ? wallets : defaultWallets(); S.cats = cats.length ? cats : defaultCats();
+    const ops = [];
+    if (!wallets.length) S.wallets.forEach(w => ops.push({ op: 'put', s: 'wallets', o: w }));
+    if (!cats.length) S.cats.forEach(c => ops.push({ op: 'put', s: 'cats', o: c }));
+    ops.push({ op: 'put', s: 'meta', o: { key: 'seeded', value: true } }, { op: 'put', s: 'meta', o: { key: 'schema', value: SCHEMA } }, putSettings());
+    await persist(ops);
+  } else { S.wallets = wallets; S.cats = cats; }
+  S.wallets.sort((a, b) => a.order - b.order); S.cats.sort((a, b) => a.order - b.order);
+  S.tx = tx;
+  bump(); S.ready = true;
+  maybeSnapshot();
+}
+
+/* ================= names & formatting ================= */
+const lang = () => (S.settings.lang === 'en' ? 'en' : 'bn');
+const t = (k, ...a) => { const e = DICT[k]; let v = e ? e[lang() === 'en' ? 1 : 0] : k; a.forEach((x, i) => { v = v.split('{' + i + '}').join(x); }); return v; };
+const nm = o => o.custom || o[lang()];
+const appName = () => S.settings.appName || t('appName');
+const catById = id => S.cats.find(c => c.id === id) || (id === SYS_CAT.id ? SYS_CAT : { id, emoji: '📦', color: '#94A3B8', bn: 'অজানা', en: 'Unknown' });
+const walById = id => S.wallets.find(w => w.id === id) || { id, emoji: '👛', color: '#94A3B8', bn: 'মুছে ফেলা ওয়ালেট', en: 'Deleted wallet' };
+const srcById = id => SOURCES.find(s => s.id === id) || SOURCES[3];
+const useBn = () => S.settings.numFmt === 'bn' || (S.settings.numFmt === 'auto' && lang() === 'bn');
+const dg = s => (useBn() ? toBnD(s) : String(s));
+function group(int) { if (int.length <= 3) return int; const last = int.slice(-3); return int.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + last; }
+function amt(p) { const a = Math.abs(p); const taka = Math.floor(a / 100), ps = a % 100; return dg(group(String(taka)) + (ps ? '.' + String(ps).padStart(2, '0') : '')); }
+function money(p, o = {}) {
+  const sign = p < 0 ? '−' : (o.plus && p > 0 ? '+' : ''); const a = amt(p); const f = S.settings.curFmt;
+  if (f === 'suffix') return sign + a + ' ' + (lang() === 'bn' ? 'টাকা' : 'Taka');
+  if (f === 'code') return sign + 'BDT ' + a;
+  return sign + '৳' + a;
+}
+function compact(p) { const x = Math.abs(p) / 100; let s; if (x >= 1e5) s = (x / 1e5).toFixed(x >= 1e6 ? 0 : 1).replace('.0', '') + (lang() === 'bn' ? ' লা' : 'L'); else if (x >= 1e3) s = (x / 1e3).toFixed(x >= 1e4 ? 0 : 1).replace('.0', '') + (lang() === 'bn' ? ' হা' : 'k'); else s = String(Math.round(x)); return dg(s); }
+function parseMoney(str) { let s = toEnD(String(str)).replace(/[,\s৳]/g, ''); if (!/^\d*\.?\d{0,2}$/.test(s) || s === '' || s === '.') return NaN; const n = Number(s); if (!isFinite(n) || n <= 0 || n > 1e9) return NaN; return Math.round(n * 100); }
+const MONTHS = { bn: ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'], en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] };
+const MSHORT = { bn: ['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রি', 'মে', 'জুন', 'জুলাই', 'আগ', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
+const DOW = { bn: ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'], en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] };
+const DOWS = { bn: ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহ', 'শুক্র', 'শনি'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
+const dpart = s => s.split('-').map(Number);
+const dateFull = s => { const [y, m, d] = dpart(s); return dg(d) + ' ' + MONTHS[lang()][m - 1] + ' ' + dg(y); };
+const dateShort = s => { const [, m, d] = dpart(s); return dg(d) + ' ' + MSHORT[lang()][m - 1]; };
+const monthLabel = s => { const [y, m] = dpart(s); return MONTHS[lang()][m - 1] + ' ' + dg(y); };
+const dayHead = s => { const td = todayStr(); if (s === td) return t('today'); if (s === addDays(td, -1)) return t('yesterday'); return dateFull(s) + ' · ' + DOW[lang()][dowOf(s)]; };
+const timeLabel = hm => { if (!hm) return ''; let [h, m] = hm.split(':').map(Number); const ap = h >= 12 ? (lang() === 'bn' ? (h >= 18 ? 'রাত' : h >= 16 ? 'সন্ধ্যা' : h >= 12 && h < 16 ? 'দুপুর' : '') : 'PM') : (lang() === 'bn' ? (h < 4 ? 'রাত' : h < 6 ? 'ভোর' : 'সকাল') : 'AM'); const h12 = h % 12 || 12; return dg(h12 + ':' + String(m).padStart(2, '0')) + ' ' + ap; };
+const greet = () => { const h = +nowD().time.slice(0, 2); const k = h >= 5 && h < 12 ? 'g_morning' : h >= 12 && h < 16 ? 'g_noon' : h >= 16 && h < 18 ? 'g_after' : h >= 18 && h < 20 ? 'g_eve' : 'g_night'; return t(k); };
+
+/* ================= ledger calculations ================= */
+const cmpTx = (a, b) => (b.date + (b.time || '00:00') + b.createdAt).localeCompare(a.date + (a.time || '00:00') + a.createdAt);
+let _cv = -1, _cc = null;
+const blankW = () => ({ bal: 0, inc: 0, exp: 0, tin: 0, tout: 0, n: 0 });
+function ledger(list) {
+  const w = {}; S.wallets.forEach(x => (w[x.id] = blankW())); const W = id => w[id] || (w[id] = blankW());
+  let inc = 0, exp = 0, todayExp = 0, todayN = 0; const today = todayStr();
+  for (const x of list) {
+    const a = x.amount;
+    if (x.type === 'income') { inc += a; const q = W(x.walletId); q.bal += a; q.inc += a; q.n++; }
+    else if (x.type === 'expense') { exp += a; const q = W(x.walletId); q.bal -= a; q.exp += a; q.n++; if (x.date === today) { todayExp += a; todayN++; } }
+    else if (x.type === 'transfer') { const f = W(x.walletId), g = W(x.toWalletId); f.bal -= a; f.tout += a; f.n++; g.bal += a; g.tin += a; g.n++; }
+  }
+  return { w, inc, exp, bal: inc - exp, todayExp, todayN, today };
+}
+function calc() {
+  if (_cv === S.v && _cc && _cc.today === todayStr()) return _cc;
+  const live = S.tx.filter(x => !x.deletedAt); const r = ledger(live);
+  r.live = live; r.sorted = live.slice().sort(cmpTx); _cc = r; _cv = S.v; return r;
+}
+function summarize(from, to) {
+  let inc = 0, exp = 0, n = 0; const byCat = {}, byDay = {};
+  for (const x of calc().live) {
+    if (x.date < from || x.date > to) continue; n++;
+    if (x.type === 'income') inc += x.amount;
+    else if (x.type === 'expense') { exp += x.amount; byCat[x.catId] = (byCat[x.catId] || 0) + x.amount; byDay[x.date] = (byDay[x.date] || 0) + x.amount; }
+  }
+  return { inc, exp, n, byCat, byDay };
+}
+/* refuse a change that would push a wallet further below zero */
+function negCheck(newList) {
+  if (S.settings.allowNegative) return null;
+  const oldW = ledger(S.tx.filter(x => !x.deletedAt)).w, newW = ledger(newList.filter(x => !x.deletedAt)).w;
+  for (const id in newW) if (newW[id].bal < 0 && newW[id].bal < (oldW[id] ? oldW[id].bal : 0)) return t('err_neg', nm(walById(id)), money(newW[id].bal));
+  return null;
+}
+function applyTx(newList, ops) { const e = negCheck(newList); if (e) return e; S.tx = newList; bump(); persist(ops); return null; }
+
+/* ================= mutations ================= */
+function addTx(x) { return applyTx([...S.tx, x], [{ op: 'put', s: 'tx', o: x }]); }
+function updateTx(id, patch) { const old = S.tx.find(x => x.id === id); if (!old) return t('err_generic'); const nx = Object.assign({}, old, patch, { updatedAt: Date.now() }); return applyTx(S.tx.map(x => (x.id === id ? nx : x)), [{ op: 'put', s: 'tx', o: nx }]); }
+function trashTx(id) { const old = S.tx.find(x => x.id === id); if (!old) return null; return updateTx(id, { deletedAt: Date.now() }); }
+function restoreTx(id) { const old = S.tx.find(x => x.id === id); if (!old) return null; const nx = Object.assign({}, old, { updatedAt: Date.now() }); delete nx.deletedAt; return applyTx(S.tx.map(x => (x.id === id ? nx : x)), [{ op: 'put', s: 'tx', o: nx }]); }
+function purgeTx(id) { S.tx = S.tx.filter(x => x.id !== id); bump(); persist([{ op: 'del', s: 'tx', id }]); }
+function saveSettings() { bump(); persist([putSettings()]); }
+function saveWallet(w) { const i = S.wallets.findIndex(x => x.id === w.id); if (i < 0) { w.order = S.wallets.length ? Math.max(...S.wallets.map(x => x.order)) + 1 : 0; S.wallets.push(w); } else S.wallets[i] = w; bump(); persist([{ op: 'put', s: 'wallets', o: w }]); }
+function deleteWallet(id) { if (S.tx.some(x => x.walletId === id || x.toWalletId === id)) return false; S.wallets = S.wallets.filter(w => w.id !== id); bump(); persist([{ op: 'del', s: 'wallets', id }]); return true; }
+function saveCat(c) { const i = S.cats.findIndex(x => x.id === c.id); if (i < 0) { c.order = S.cats.length ? Math.max(...S.cats.map(x => x.order)) + 1 : 0; S.cats.push(c); } else S.cats[i] = c; bump(); persist([{ op: 'put', s: 'cats', o: c }]); }
+function deleteCat(id) {
+  const fallback = S.cats.find(c => c.id === 'other' && c.id !== id) || S.cats.find(c => c.id !== id); const ops = [{ op: 'del', s: 'cats', id }];
+  S.tx = S.tx.map(x => { if (x.type === 'expense' && x.catId === id) { const n = Object.assign({}, x, { catId: fallback ? fallback.id : 'other', updatedAt: Date.now() }); ops.push({ op: 'put', s: 'tx', o: n }); return n; } return x; });
+  S.cats = S.cats.filter(c => c.id !== id); bump(); persist(ops);
+}
+
+/* ================= backup / restore / snapshots ================= */
+function backupObj() { return { app: 'amar-hisab', schema: SCHEMA, exportedAt: new Date().toISOString(), settings: S.settings, wallets: S.wallets, cats: S.cats, tx: S.tx.filter(x => !x.deletedAt) }; }
+const MIGRATIONS = {}; /* e.g. MIGRATIONS[2] = obj => {...} – applied in order when a backup's schema is older */
+function migrate(o) { let v = o.schema || 1; while (v < SCHEMA) { v++; if (MIGRATIONS[v]) o = MIGRATIONS[v](o) || o; } o.schema = SCHEMA; return o; }
+function cleanTx(x) {
+  if (!x || typeof x !== 'object') return null; const type = x.type; if (!['income', 'expense', 'transfer'].includes(type)) return null;
+  const amount = Math.round(Number(x.amount)); if (!isFinite(amount) || amount <= 0) return null; if (!isDate(x.date)) return null; if (typeof x.walletId !== 'string') return null;
+  if (type === 'transfer' && (typeof x.toWalletId !== 'string' || x.toWalletId === x.walletId)) return null;
+  const o = { id: typeof x.id === 'string' ? x.id : uid(), type, amount, date: x.date, time: /^\d{2}:\d{2}$/.test(x.time || '') ? x.time : '00:00', walletId: x.walletId, note: String(x.note || '').slice(0, 300), createdAt: Number(x.createdAt) || Date.now() };
+  if (type === 'transfer') o.toWalletId = x.toWalletId; if (type === 'expense') o.catId = String(x.catId || 'other'); if (type === 'income') o.source = String(x.source || 'other'); if (x.sys) o.sys = true; if (x.updatedAt) o.updatedAt = Number(x.updatedAt) || undefined;
+  return o;
+}
+function parseBackup(text) {
+  let o; try { o = JSON.parse(text); } catch (e) { throw new Error(t('err_json')); }
+  if (!o || o.app !== 'amar-hisab' || !Array.isArray(o.tx)) throw new Error(t('err_notbackup'));
+  o = migrate(o); const tx = o.tx.map(cleanTx).filter(Boolean);
+  const wallets = (Array.isArray(o.wallets) ? o.wallets : []).filter(w => w && typeof w.id === 'string').map((w, i) => ({ id: w.id, emoji: w.emoji || '👛', color: /^#[0-9a-f]{6}$/i.test(w.color) ? w.color : '#14B8A6', bn: w.bn || w.custom || 'ওয়ালেট', en: w.en || w.custom || 'Wallet', custom: w.custom || null, order: Number.isFinite(w.order) ? w.order : i }));
+  const cats = (Array.isArray(o.cats) ? o.cats : []).filter(c => c && typeof c.id === 'string').map((c, i) => ({ id: c.id, emoji: c.emoji || '📦', color: /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#94A3B8', bn: c.bn || c.custom || 'বিভাগ', en: c.en || c.custom || 'Category', custom: c.custom || null, order: Number.isFinite(c.order) ? c.order : i }));
+  return { settings: o.settings || null, wallets, cats, tx };
+}
+async function snapshot(kind) {
+  const live = S.tx.filter(x => !x.deletedAt); if (!live.length && kind === 'd') return;
+  const id = kind === 'd' ? 'd' + todayStr() : 'p' + Date.now(); const all = await Store.all('snap');
+  const ops = [{ op: 'put', s: 'snap', o: { id, kind, at: Date.now(), count: live.length, data: backupObj() } }];
+  const same = all.filter(x => x.kind === kind).sort((a, b) => b.at - a.at); same.slice(kind === 'd' ? 6 : 2).forEach(x => ops.push({ op: 'del', s: 'snap', id: x.id }));
+  await persist(ops);
+}
+async function maybeSnapshot() { try { const all = await Store.all('snap'); if (!all.some(x => x.id === 'd' + todayStr())) await snapshot('d'); } catch (e) { /* snapshots are best-effort */ } }
+async function replaceAll(p, keepSettings) {
+  await snapshot('p');
+  const ops = [{ op: 'clear', s: 'tx' }, { op: 'clear', s: 'wallets' }, { op: 'clear', s: 'cats' }];
+  S.tx = p.tx; S.wallets = p.wallets.length ? p.wallets : defaultWallets(); S.cats = p.cats.length ? p.cats : defaultCats();
+  p.tx.forEach(x => { if (!S.wallets.some(w => w.id === x.walletId)) S.wallets.push({ id: x.walletId, emoji: '👛', color: '#94A3B8', bn: 'ওয়ালেট', en: 'Wallet', custom: null, order: S.wallets.length }); if (x.toWalletId && !S.wallets.some(w => w.id === x.toWalletId)) S.wallets.push({ id: x.toWalletId, emoji: '👛', color: '#94A3B8', bn: 'ওয়ালেট', en: 'Wallet', custom: null, order: S.wallets.length }); });
+  if (!keepSettings && p.settings) S.settings = Object.assign(defaultSettings(), p.settings, { show: Object.assign(defaultSettings().show, p.settings.show || {}) });
+  S.tx.forEach(x => ops.push({ op: 'put', s: 'tx', o: x })); S.wallets.forEach(x => ops.push({ op: 'put', s: 'wallets', o: x })); S.cats.forEach(x => ops.push({ op: 'put', s: 'cats', o: x })); ops.push(putSettings(), { op: 'put', s: 'meta', o: { key: 'seeded', value: true } });
+  S.wallets.sort((a, b) => a.order - b.order); S.cats.sort((a, b) => a.order - b.order); bump(); await persist(ops);
+}
+function mergeIn(p) {
+  const ops = []; let added = 0; const have = new Set(S.tx.map(x => x.id));
+  p.wallets.forEach(w => { if (!S.wallets.some(x => x.id === w.id)) { w.order = S.wallets.length; S.wallets.push(w); ops.push({ op: 'put', s: 'wallets', o: w }); } });
+  p.cats.forEach(c => { if (!S.cats.some(x => x.id === c.id)) { c.order = S.cats.length; S.cats.push(c); ops.push({ op: 'put', s: 'cats', o: c }); } });
+  p.tx.forEach(x => { if (have.has(x.id)) return; if (!S.wallets.some(w => w.id === x.walletId) || (x.toWalletId && !S.wallets.some(w => w.id === x.toWalletId))) return; S.tx.push(x); ops.push({ op: 'put', s: 'tx', o: x }); added++; });
+  bump(); persist(ops); return added;
+}
+
+/* ================= CSV ================= */
+const CSV_HEAD = ['date', 'time', 'type', 'category_or_source', 'wallet', 'to_wallet', 'amount_bdt', 'note'];
+const csvCell = v => { v = String(v ?? ''); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+function toCSV() {
+  const rows = [CSV_HEAD.join(',')];
+  calc().sorted.slice().reverse().forEach(x => {
+    const lab = x.type === 'expense' ? nm(catById(x.catId)) : x.type === 'income' ? nm(srcById(x.source)) : '';
+    rows.push([x.date, x.time, x.type, lab, nm(walById(x.walletId)), x.toWalletId ? nm(walById(x.toWalletId)) : '', (x.amount / 100).toFixed(x.amount % 100 ? 2 : 0), x.note].map(csvCell).join(','));
+  });
+  return '﻿' + rows.join('\r\n');
+}
+function parseCSV(text) {
+  text = text.replace(/^﻿/, ''); const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true; else if (c === ',') { row.push(cur); cur = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); cur = ''; if (row.some(x => x !== '')) rows.push(row); row = []; } else cur += c;
+  }
+  row.push(cur); if (row.some(x => x !== '')) rows.push(row); return rows;
+}
+function importCSV(text) {
+  const rows = parseCSV(text); if (rows.length < 2 || rows[0].map(s => s.trim()).join(',') !== CSV_HEAD.join(',')) throw new Error(t('err_csv'));
+  const find = (list, name) => list.find(o => [o.bn, o.en, o.custom].filter(Boolean).some(n => n.trim() === name.trim()));
+  const ops = []; let added = 0, skipped = 0;
+  const wal = name => { let w = find(S.wallets, name); if (!w) { w = { id: uid(), emoji: '👛', color: '#94A3B8', bn: name, en: name, custom: null, order: S.wallets.length }; S.wallets.push(w); ops.push({ op: 'put', s: 'wallets', o: w }); } return w.id; };
+  const sig = x => [x.type, x.date, x.time, x.amount, x.walletId, x.toWalletId || '', x.note].join('|'); const seen = new Set(S.tx.map(sig));
+  for (const r of rows.slice(1)) {
+    const [date, time, type, lab, wallet, toW, a, note] = r.map(s => (s || '').trim());
+    const amount = Math.round(Number(toEnD(a)) * 100); if (!isDate(date) || !['income', 'expense', 'transfer'].includes(type) || !isFinite(amount) || amount <= 0 || !wallet) { skipped++; continue; }
+    const x = { id: uid(), type, amount, date, time: /^\d{2}:\d{2}$/.test(time) ? time : '00:00', walletId: wal(wallet), note: note || '', createdAt: Date.now() + added };
+    if (type === 'transfer') { if (!toW) { skipped++; continue; } x.toWalletId = wal(toW); if (x.toWalletId === x.walletId) { skipped++; continue; } }
+    if (type === 'expense') { let c = find(S.cats, lab || ''); if (!c) { c = { id: uid(), emoji: '📦', color: catColor(S.cats.length), bn: lab || 'অন্যান্য', en: lab || 'Other', custom: null, order: S.cats.length }; S.cats.push(c); ops.push({ op: 'put', s: 'cats', o: c }); } x.catId = c.id; }
+    if (type === 'income') { const s = SOURCES.find(o => o.bn === lab || o.en === lab); x.source = s ? s.id : 'other'; }
+    if (seen.has(sig(x))) { skipped++; continue; } seen.add(sig(x)); S.tx.push(x); ops.push({ op: 'put', s: 'tx', o: x }); added++;
+  }
+  bump(); persist(ops); return { added, skipped };
+}
+
+/* ================= icons ================= */
+const IC = {
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  chart: '<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15.5 3.6A9 9 0 0 1 20.4 8.5H15.5z"/>',
+  sliders: '<path d="M3 7h9M16 7h5M3 17h5M12 17h9"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  down: '<circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12l4 4 4-4"/>',
+  up: '<circle cx="12" cy="12" r="10"/><path d="M12 16V8M8 12l4-4 4 4"/>',
+  swap: '<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>',
+  edit: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  chevL: '<path d="m15 18-6-6 6-6"/>', chevR: '<path d="m9 18 6-6-6-6"/>', chevD: '<path d="m6 9 6 6 6-6"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4-.8M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  undo: '<path d="M3 7v6h6M3 13a9 9 0 1 0 3-7.7L3 8"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>'
+};
+const ic = (n, s = 22, sw = 2) => `<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= count-up numbers ================= */
+const lastShown = {};
+function runCounts() {
+  $$('[data-count]').forEach(el => {
+    const to = +el.dataset.count, key = el.dataset.ck, from = key in lastShown ? lastShown[key] : 0; lastShown[key] = to;
+    const fin = () => { el.textContent = money(to, { plus: el.dataset.plus }); };
+    fin(); if (from === to || reduced() || document.visibilityState !== 'visible') return;
+    const t0 = performance.now(), dur = 650;
+    const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = money(Math.round(from + (to - from) * e), { plus: el.dataset.plus }); if (k < 1) requestAnimationFrame(step); else fin(); };
+    requestAnimationFrame(step); setTimeout(fin, dur + 120);
+  });
+}
+const cnt = (p, key, o = {}) => `<span class="num" data-count="${p}" data-ck="${key}"${o.plus ? ' data-plus="1"' : ''}>${money(p, o)}</span>`;
+
+/* ================= charts ================= */
+function donut(items, total) {
+  let acc = 0; const gap = items.length > 1 ? 0.7 : 0;
+  const segs = items.map(it => { const len = (it.value / total) * 100; const s = `<circle cx="18" cy="18" r="15.9155" fill="none" stroke="${it.color}" stroke-width="5.2" style="stroke-dasharray:0 100" data-d="${Math.max(0.01, len - gap)} ${100 - Math.max(0.01, len - gap)}" stroke-dashoffset="${-acc}"/>`; acc += len; return s; }).join('');
+  return `<div class="donut"><svg viewBox="0 0 36 36" role="img" aria-label="${esc(t('by_cat'))}"><circle cx="18" cy="18" r="15.9155" fill="none" stroke="var(--card2)" stroke-width="5.2"/>${segs}</svg><div class="ctr"><div><b class="num">${money(total)}</b><small>${t('total')}</small></div></div></div>`;
+}
+function niceMax(v) { if (v <= 0) return 100 * 100; const p = Math.pow(10, Math.floor(Math.log10(v / 100))) * 100; const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
+function barPath(x, y, w, h, r) { r = Math.min(r, h, w / 2); return `M${x},${y + h}V${y + r}a${r},${r} 0 0 1 ${r},${-r}H${x + w - r}a${r},${r} 0 0 1 ${r},${r}V${y + h}z`; }
+/* series: [{name,color,vals[]}], labels[], hl = index to emphasise */
+function barChart(labels, series, o = {}) {
+  const W = 320, H = 150, pl = 34, pb = 20, pt = 14, n = labels.length, iw = (W - pl) / n, ph = H - pb - pt;
+  const max = niceMax(Math.max(...series.flatMap(s => s.vals), 1)); const sc = v => (v / max) * ph;
+  let g = ''; [0, .5, 1].forEach(k => { const y = H - pb - ph * k; g += `<line class="grid" x1="${pl}" x2="${W}" y1="${y}" y2="${y}"/><text x="${pl - 6}" y="${y + 3}" text-anchor="end">${compact(max * k)}</text>`; });
+  const sw = Math.min(24, (iw * 0.72) / series.length - 2), step = o.every || (n > 16 ? 5 : n > 8 ? 2 : 1);
+  let bars = '', lab = '';
+  labels.forEach((l, i) => {
+    const cx = pl + iw * i + iw / 2, x0 = cx - (series.length * (sw + 2) - 2) / 2;
+    series.forEach((s, j) => { const v = s.vals[i]; if (v > 0) { const h = Math.max(2, sc(v)); bars += `<path class="bar" style="transition-delay:${Math.min(i * 14, 300)}ms;opacity:${o.hl == null || o.hl === i || series.length > 1 ? 1 : .5}" d="${barPath(x0 + j * (sw + 2), H - pb - h, sw, h, 4)}" fill="${s.color}"><title>${esc(l)} · ${esc(s.name)}: ${money(v)}</title></path>`; } });
+    if (i % step === 0 || i === o.hl) lab += `<text x="${cx}" y="${H - 5}" text-anchor="middle"${i === o.hl ? ' style="fill:var(--ink);font-weight:700"' : ''}>${esc(l)}</text>`;
+    if (series.length === 1 && (i === o.hl || (o.hl == null && series[0].vals[i] === Math.max(...series[0].vals) && series[0].vals[i] > 0))) lab += `<text class="vl" x="${cx}" y="${H - pb - sc(series[0].vals[i]) - 4}" text-anchor="middle">${compact(series[0].vals[i])}</text>`;
+  });
+  return `<div class="chart" data-anim><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || '')}">${g}${bars}${lab}</svg></div>`;
+}
+function lineChart(vals, labels, avg) {
+  const W = 320, H = 130, pl = 34, pb = 18, pt = 12, n = vals.length, ph = H - pb - pt, max = niceMax(Math.max(...vals, avg, 1));
+  const X = i => pl + ((W - pl - 6) * i) / Math.max(1, n - 1), Y = v => H - pb - (v / max) * ph;
+  let g = ''; [0, .5, 1].forEach(k => { const y = H - pb - ph * k; g += `<line class="grid" x1="${pl}" x2="${W}" y1="${y}" y2="${y}"/><text x="${pl - 6}" y="${y + 3}" text-anchor="end">${compact(max * k)}</text>`; });
+  const pts = vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' '); const area = `M${X(0)},${H - pb} L${pts.replace(/ /g, ' L')} L${X(n - 1)},${H - pb}z`;
+  const li = n - 1;
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('trend'))}">${g}<path d="${area}" fill="var(--expense)" opacity=".12"/><polyline points="${pts}" fill="none" stroke="var(--expense)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${avg > 0 ? `<line x1="${pl}" x2="${W}" y1="${Y(avg)}" y2="${Y(avg)}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="4 3"/><text x="${pl + 2}" y="${Y(avg) - 4}">${t('avg')} ${compact(avg)}</text>` : ''}<circle cx="${X(li)}" cy="${Y(vals[li])}" r="4" fill="var(--expense)" stroke="var(--card)" stroke-width="2"/><text x="${pl}" y="${H - 4}">${esc(labels[0])}</text><text x="${W}" y="${H - 4}" text-anchor="end">${esc(labels[1])}</text></svg></div>`;
+}
+function breakdownHTML(byCat, total, limit) {
+  const arr = Object.entries(byCat).map(([id, v]) => ({ c: catById(id), v })).sort((a, b) => b.v - a.v); if (!arr.length) return '';
+  const top = limit ? arr.slice(0, limit) : arr;
+  return `<div class="donut-wrap">${donut(arr.map(a => ({ value: a.v, color: a.c.color })), total)}<div class="legend">${top.slice(0, 5).map(a => `<div class="lg"><i style="background:${a.c.color}"></i><span>${a.c.emoji} ${esc(nm(a.c))}</span><b class="num">${money(a.v)}</b></div>`).join('')}${arr.length > 5 ? `<div class="lg"><span class="muted">${t('more_n', dg(arr.length - 5))}</span></div>` : ''}</div></div>`;
+}
+function catListHTML(byCat, total) {
+  return `<div class="catlist">${Object.entries(byCat).map(([id, v]) => ({ c: catById(id), v })).sort((a, b) => b.v - a.v).map(a => { const pc = Math.round((a.v / total) * 1000) / 10; return `<div class="lgrow" style="--cc:${a.c.color}"><div class="e">${a.c.emoji}</div><div class="m"><b><span>${esc(nm(a.c))}</span><span class="num">${money(a.v)} <small class="muted">${dg(String(pc).replace(/\.0$/, ''))}%</small></span></b><div class="t"><i style="width:0" data-w="${pc}%"></i></div></div></div>`; }).join('')}</div>`;
+}
+
+/* ================= transaction rows ================= */
+function txInfo(x) {
+  if (x.type === 'income') { const s = srcById(x.source); return { em: s.emoji, title: nm(s), color: 'var(--income)', cls: 'in', amt: money(x.amount, { plus: true }), sub: nm(walById(x.walletId)) }; }
+  if (x.type === 'expense') { const c = catById(x.catId); return { em: c.emoji, title: nm(c), color: c.color, cls: 'out', amt: '−' + money(x.amount), sub: nm(walById(x.walletId)) }; }
+  return { em: '🔄', title: t('transfer'), color: 'var(--transfer)', cls: 'tr', amt: money(x.amount), sub: nm(walById(x.walletId)) + ' → ' + nm(walById(x.toWalletId)) };
+}
+function txRow(x, o = {}) {
+  const i = txInfo(x);
+  return `<button class="tx ${i.cls}" data-a="tx" data-id="${x.id}" style="--tc:${i.color}"><div class="em">${i.em}</div><div class="mid"><div class="t1">${esc(i.title)}</div><div class="t2">${esc(i.sub)} · ${o.date ? dateShort(x.date) + ', ' : ''}${timeLabel(x.time)}</div>${x.note ? `<div class="t3">“${esc(x.note)}”</div>` : ''}</div><div class="amt num">${i.amt}</div></button>`;
+}
+const emptyHTML = (e, b, s) => `<div class="empty"><div class="e">${e}</div><b>${b}</b><span>${s}</span></div>`;
+
+/* ================= HOME ================= */
+function vHome() {
+  const c = calc(), td = todayStr(), m = summarize(monthStart(td), monthEnd(td)), sh = S.settings.show, hid = S.settings.hideBalance, left = m.inc - m.exp;
+  const n = notices().length, nm_ = (S.settings.name || '').trim();
+  let h = `<div class="top"><button class="avatar" data-a="tab" data-t="settings" title="${t('tip_profile')}" aria-label="${t('profile')}">${S.settings.avatar ? `<img src="${S.settings.avatar}" alt="">` : esc((nm_ || appName()).slice(0, 1))}</button>
+    <div class="hello"><b>${greet()}${nm_ ? ', ' + esc(nm_) : ''} 👋</b><span>${dateFull(td)} · ${DOW[lang()][dowOf(td)]}</span></div>
+    <button class="ibtn" data-a="notices" title="${t('tip_notif')}" aria-label="${t('notifications')}">${ic('bell', 20)}${n ? '<i class="dot"></i>' : ''}</button>
+    <button class="ibtn" data-a="tab" data-t="settings" title="${t('tip_settings')}" aria-label="${t('settings')}">${ic('sliders', 20)}</button></div>`;
+  h += `<section class="hero"><div class="lbl"><span>${t('my_total')}</span><button class="eye" data-a="hide" title="${t('tip_hide')}" aria-label="${t('tip_hide')}">${ic(hid ? 'eyeOff' : 'eye', 20)}</button></div>
+    <div class="big">${hid ? '৳ ••••••' : cnt(c.bal, 'hero')}</div>`;
+  if (sh.stats) h += `<div class="hstats"><div class="hs"><small>${t('total_in')}</small><b class="num">${hid ? '••••' : cnt(c.inc, 'h-in')}</b></div><div class="hs"><small>${t('total_out')}</small><b class="num">${hid ? '••••' : cnt(c.exp, 'h-out')}</b></div><div class="hs"><small>${t('today_out')}</small><b class="num">${hid ? '••••' : cnt(c.todayExp, 'h-td')}</b></div></div>`;
+  h += `</section>`;
+  if (sh.monthly) {
+    const pct = m.inc > 0 ? Math.min(100, Math.round((m.exp / m.inc) * 100)) : m.exp > 0 ? 100 : 0;
+    h += `<section class="card" style="margin-top:14px"><div class="sec-h" style="margin:0"><h2>${t('month_overview')}</h2><span class="muted" style="font-size:13px">${monthLabel(td)}</span></div>
+    <div class="mo-grid"><div><small>${t('m_in')}</small><b class="num pos">${cnt(m.inc, 'm-in')}</b></div><div><small>${t('m_out')}</small><b class="num neg">${cnt(m.exp, 'm-out')}</b></div><div><small>${t('m_left')}</small><b class="num ${left < 0 ? 'neg' : ''}">${cnt(left, 'm-left')}</b></div></div>
+    <div class="bar-track" role="img" aria-label="${pct}%"><div class="bar-fill" style="width:0" data-w="${pct}%"></div></div>
+    <div class="hint">${m.inc > 0 ? t('m_pct', dg(pct)) : t('m_note')}</div></section>`;
+  }
+  if (sh.wallets) h += `<div class="sec-h"><h2>${t('wallets')}</h2><button class="link" data-a="tab" data-t="settings" data-sec="wallets">${t('manage')}</button></div><div class="wgrid">${S.wallets.map(w => `<button class="wcard" data-a="wallet" data-id="${w.id}" style="--wc:${w.color}" title="${t('tip_wallet')}"><div class="wi">${w.emoji}</div><div class="wn">${esc(nm(w))}</div><div class="wb num">${hid ? '৳ ••••' : cnt((c.w[w.id] || blankW()).bal, 'w-' + w.id)}</div></button>`).join('')}</div>`;
+  if (sh.quick) h += `<div class="quick" style="margin-top:16px"><button class="qbtn q-in" data-a="new" data-t="income"><span class="qi">${ic('down', 24)}</span>➕ ${t('q_add')}</button><button class="qbtn q-ex" data-a="new" data-t="expense"><span class="qi">${ic('up', 24)}</span>➖ ${t('q_exp')}</button><button class="qbtn q-tr" data-a="new" data-t="transfer"><span class="qi">${ic('swap', 24)}</span>🔄 ${t('q_tr')}</button></div>`;
+  if (sh.recent) h += `<div class="sec-h"><h2>${t('recent')}</h2><button class="link" data-a="tab" data-t="history">${t('see_all')}</button></div><div class="card" style="padding:4px 14px">${c.sorted.length ? `<div class="txl">${c.sorted.slice(0, 5).map(x => txRow(x, { date: true })).join('')}</div>` : emptyHTML('🌱', t('empty_tx'), t('empty_tx_s'))}</div>`;
+  if (sh.breakdown) h += `<div class="sec-h"><h2>${t('by_cat')}</h2><span class="muted" style="font-size:13px">${t('this_month')}</span></div><div class="card">${m.exp > 0 ? breakdownHTML(m.byCat, m.exp) + `<button class="link" style="margin-top:10px" data-a="tab" data-t="reports">${t('full_report')} →</button>` : emptyHTML('📊', t('empty_cat'), t('empty_cat_s'))}</div>`;
+  if (sh.today) {
+    const tl = c.live.filter(x => x.type === 'expense' && x.date === td).sort(cmpTx), top = Object.entries(summarize(td, td).byCat).sort((a, b) => b[1] - a[1])[0];
+    h += `<div class="sec-h"><h2>${t('today_sum')}</h2><span class="muted" style="font-size:13px">${dateShort(td)}</span></div><div class="card">${tl.length ? `<div style="display:flex;justify-content:space-between;align-items:baseline"><div><div class="muted" style="font-size:12.5px">${t('today_out')}</div><div class="num neg" style="font-size:24px;font-weight:800">${money(c.todayExp)}</div></div><div style="text-align:right;font-size:12.5px" class="muted">${t('n_tx', dg(tl.length))}<br>${t('top_cat')}: ${top ? catById(top[0]).emoji + ' ' + esc(nm(catById(top[0]))) : ''}</div></div><div class="txl" style="margin-top:6px">${tl.slice(0, 4).map(x => txRow(x)).join('')}</div>` : emptyHTML('🎉', t('empty_today'), t('empty_today_s'))}</div>`;
+  }
+  return h;
+}
+
+/* ================= notices ================= */
+function notices() {
+  const c = calc(), out = [], hr = +nowD().time.slice(0, 2), td = todayStr(), m = summarize(monthStart(td), monthEnd(td));
+  if (!c.live.length) out.push({ e: '👋', b: t('n_welcome'), s: t('n_welcome_s'), a: 'new', at: 'income', al: t('q_add') });
+  else {
+    if (hr >= 18 && c.todayN === 0) out.push({ e: '📝', b: t('n_noexp'), s: t('n_noexp_s'), a: 'new', at: 'expense', al: t('q_exp') });
+    S.wallets.forEach(w => { const b = (c.w[w.id] || blankW()); if (b.n && b.bal < 0) out.push({ e: '⚠️', b: t('n_neg', nm(w)), s: money(b.bal) }); else if (b.n && b.bal < 10000 && w.id !== 'w_savings') out.push({ e: '🪫', b: t('n_low', nm(w)), s: money(b.bal) }); });
+    if (m.inc > 0 && m.exp / m.inc >= 0.9) out.push({ e: '🔥', b: t('n_burn'), s: t('n_burn_s', dg(Math.round((m.exp / m.inc) * 100))) });
+  }
+  return out;
+}
+
+/* ================= HISTORY ================= */
+const H = { f: 'month', q: '', type: 'all', from: '', to: '', limit: 100 };
+function histRange() {
+  const td = todayStr();
+  switch (H.f) { case 'today': return [td, td]; case 'yesterday': { const y = addDays(td, -1); return [y, y]; } case 'week': { const w = weekStart(td); return [w, addDays(w, 6)]; } case 'month': return [monthStart(td), monthEnd(td)];
+    case 'prev': { const p = addMonths(monthStart(td), -1); return [p, monthEnd(p)]; } case 'custom': return [H.from || '0000-01-01', H.to || '9999-12-31']; default: return ['0000-01-01', '9999-12-31']; }
+}
+function searchText(x) {
+  const parts = [x.note, x.date, String(x.amount / 100), nm(walById(x.walletId)), walById(x.walletId).bn, walById(x.walletId).en];
+  if (x.type === 'expense') { const c = catById(x.catId); parts.push(c.bn, c.en, c.custom); } else if (x.type === 'income') { const s = srcById(x.source); parts.push(s.bn, s.en); } else { parts.push(t('transfer'), 'transfer', 'স্থানান্তর', nm(walById(x.toWalletId))); }
+  return toEnD(parts.filter(Boolean).join(' ').toLowerCase());
+}
+function histOut() {
+  const [a, b] = histRange(), q = toEnD(H.q.trim().toLowerCase());
+  let L = calc().sorted.filter(x => x.date >= a && x.date <= b && (H.type === 'all' || x.type === H.type)); if (q) L = L.filter(x => searchText(x).includes(q));
+  let inc = 0, exp = 0, tr = 0; L.forEach(x => { if (x.type === 'income') inc += x.amount; else if (x.type === 'expense') exp += x.amount; else tr += x.amount; });
+  let h = `<div class="sumstrip"><div><small>${t('income')}</small><b class="num pos">${money(inc)}</b></div><div><small>${t('expense')}</small><b class="num neg">${money(exp)}</b></div><div><small>${t('transfer')}</small><b class="num blu">${money(tr)}</b></div></div>`;
+  if (!L.length) return h + `<div class="card" style="margin-top:14px">${emptyHTML(q ? '🔍' : '🗒️', q ? t('empty_search') : t('empty_hist'), q ? t('empty_search_s') : t('empty_hist_s'))}</div>`;
+  const shown = L.slice(0, H.limit); let cur = null, buf = '', dayExp = 0;
+  const flush = () => { if (cur) h += `<div class="dayh"><span>${dayHead(cur)}</span><span class="num">${dayExp ? '−' + money(dayExp) : ''}</span></div><div class="card dayc"><div class="txl">${buf}</div></div>`; };
+  shown.forEach(x => { if (x.date !== cur) { flush(); cur = x.date; buf = ''; dayExp = L.filter(y => y.date === cur && y.type === 'expense').reduce((s, y) => s + y.amount, 0); } buf += txRow(x); });
+  flush();
+  if (L.length > H.limit) h += `<button class="btn ghost" style="margin-top:14px" data-a="more">${t('show_more', dg(L.length - H.limit))}</button>`;
+  return h;
+}
+function vHistory() {
+  const F = [['today', 'f_today'], ['yesterday', 'f_yest'], ['week', 'f_week'], ['month', 'f_month'], ['prev', 'f_prev'], ['custom', 'f_custom'], ['all', 'f_all']];
+  const T = [['all', 'f_all'], ['income', 'income'], ['expense', 'expense'], ['transfer', 'transfer']];
+  return `<div class="top"><h1 style="font-size:22px;flex:1">${t('tab_history')}</h1></div>
+  <label class="search">${ic('search', 18)}<input id="hq" type="search" placeholder="${t('search_ph')}" value="${esc(H.q)}" autocomplete="off" aria-label="${t('search_ph')}"></label>
+  <div class="chips" style="margin-top:10px">${F.map(f => `<button class="chip ${H.f === f[0] ? 'on' : ''}" data-a="hf" data-f="${f[0]}">${t(f[1])}</button>`).join('')}</div>
+  ${H.f === 'custom' ? `<div class="row2" style="grid-template-columns:1fr 1fr;margin:4px 0 8px"><div><span class="lab" style="margin-top:2px">${t('from')}</span><input class="inp" type="date" id="hfrom" value="${H.from}" max="${todayStr()}"></div><div><span class="lab" style="margin-top:2px">${t('to')}</span><input class="inp" type="date" id="hto" value="${H.to}" max="${todayStr()}"></div></div>` : ''}
+  <div class="seg" style="margin-top:2px">${T.map(f => `<button class="${H.type === f[0] ? 'on' : ''}" data-a="ht" data-f="${f[0]}">${t(f[1])}</button>`).join('')}</div>
+  <div id="hist-out">${histOut()}</div>`;
+}
+
+/* ================= sheets, toast, success ================= */
+let sheetOpen = false;
+function openSheet(html, mount) { const s = $('#sheet'); s.innerHTML = '<div class="grab"></div>' + html; $('#scrim').classList.add('on'); s.classList.add('on'); s.scrollTop = 0; sheetOpen = true; if (mount) mount(s); }
+function closeSheet() { $('#sheet').classList.remove('on'); $('#scrim').classList.remove('on'); sheetOpen = false; if (typeof D !== 'undefined' && D.editId) D = newDraft('expense'); setTimeout(() => { if (!sheetOpen) $('#sheet').innerHTML = ''; }, 320); }
+const shTop = title => `<div class="sh-top"><h3>${title}</h3><button class="ibtn" data-a="close" aria-label="${t('close')}">${ic('x', 18)}</button></div>`;
+let toastT;
+function toast(msg, label, fn, force) { const at = Date.now(); _saveChain.then(() => { if (force || !(S.failAt >= at)) showToast(msg, label, fn); }); }
+function showToast(msg, label, fn) {
+  const el = $('#toast'); el.innerHTML = `<span>${esc(msg)}</span>${label ? `<button id="toastAct">${esc(label)}</button>` : ''}`; el.classList.add('on');
+  if (label) $('#toastAct').onclick = () => { el.classList.remove('on'); fn(); };
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), label ? 7000 : 2600);
+}
+function success(title, sub, cb) {
+  const el = $('#success'); el.innerHTML = `<div class="box"><div class="ck"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><b>${esc(title)}</b><small>${sub}</small></div>`;
+  el.classList.add('on'); setTimeout(() => { el.classList.remove('on'); if (cb) cb(); }, 1150);
+}
+
+/* ================= transaction detail ================= */
+function openTx(id) {
+  const x = S.tx.find(y => y.id === id); if (!x) return; const i = txInfo(x);
+  const rows = [[t('date'), dateFull(x.date) + ' · ' + timeLabel(x.time)]];
+  if (x.type === 'transfer') rows.push([t('from_w'), esc(nm(walById(x.walletId)))], [t('to_w'), esc(nm(walById(x.toWalletId)))]); else rows.push([t('wallet'), esc(nm(walById(x.walletId)))]);
+  if (x.type === 'expense') rows.push([t('category'), esc(i.em + ' ' + i.title)]); if (x.type === 'income') rows.push([t('source'), esc(i.em + ' ' + i.title)]);
+  rows.push([t('note'), x.note ? esc(x.note) : '—']);
+  if (x.updatedAt) rows.push([t('edited'), dateShort(new Date(x.updatedAt + 6 * 3600e3).toISOString().slice(0, 10))]);
+  openSheet(`${shTop(t('tx_detail'))}<div style="text-align:center"><div class="big-ic" style="background:color-mix(in srgb,${i.color} 18%,var(--card))">${i.em}</div><span class="pill ${i.cls}">${t(x.type)}</span><div class="num ${i.cls === 'in' ? 'pos' : i.cls === 'out' ? 'neg' : 'blu'}" style="font-size:32px;font-weight:800;margin-top:4px">${i.amt}</div></div>
+  <dl class="dl">${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>
+  <div class="btns two" id="txbtns"><button class="btn ghost" data-a="edit" data-id="${id}">${ic('edit', 18)} ${t('edit')}</button><button class="btn danger" data-a="del1" data-id="${id}">${ic('trash', 18)} ${t('delete')}</button></div>`);
+}
+
+/* ================= ADD / EDIT FORM ================= */
+function newDraft(type, tx) {
+  const c = calc();
+  if (tx) return { type: tx.type, amount: String(tx.amount / 100), catId: tx.catId || null, walletId: tx.walletId, toWalletId: tx.toWalletId || null, src: tx.source || 'family', date: tx.date, time: tx.time, timeTouched: true, note: tx.note || '', editId: tx.id, dupOk: false, busy: false, err: '', warn: false, open: false };
+  const last = c.sorted.find(x => x.type === type); const bal = id => (c.w[id] || blankW()).bal;
+  let walletId = last && S.wallets.some(w => w.id === last.walletId) ? last.walletId : (type === 'expense' ? (S.wallets.find(w => bal(w.id) > 0) || S.wallets[0]) : S.wallets[0] || {}).id;
+  if (type === 'income' && !last && S.wallets.find(w => w.id === 'w_pocket')) walletId = 'w_pocket';
+  if (type === 'transfer') walletId = (S.wallets.slice().sort((a, b) => bal(b.id) - bal(a.id))[0] || {}).id;
+  const to = (S.wallets.find(w => w.id !== walletId) || {}).id || null;
+  return { type, amount: '', catId: null, walletId, toWalletId: to, src: 'family', date: todayStr(), time: '', timeTouched: false, note: '', editId: null, dupOk: false, busy: false, err: '', warn: false, open: false };
+}
+let D = { type: 'expense' };
+const walOpt = (w, sel, act) => `<button type="button" class="wopt ${sel === w.id ? 'on' : ''}" data-a="${act}" data-id="${w.id}"><span class="e">${w.emoji}</span><div><b>${esc(nm(w))}</b><small class="num">${money((calc().w[w.id] || blankW()).bal)}</small></div></button>`;
+function formHTML() {
+  const ty = D.type, col = ty === 'income' ? 'in' : ty === 'expense' ? 'ex' : 'tr', isEdit = !!D.editId; let h = '';
+  if (!isEdit) h += `<div class="seg t">${['income', 'expense', 'transfer'].map(k => `<button type="button" data-a="ftype" data-t="${k}" class="${ty === k ? 'on' : ''}">${t('ty_' + k)}</button>`).join('')}</div>`;
+  h += `<div class="amtbox"><span>৳</span><input id="f-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="${dg(0)}" value="${esc(D.amount)}" aria-label="${t('amount')}"></div>`;
+  const qa = ty === 'income' ? [500, 1000, 2000, 5000] : ty === 'expense' ? [20, 50, 100, 200, 500] : [100, 500, 1000, 2000];
+  h += `<div class="qa">${qa.map(v => `<button type="button" class="chip" data-a="fqa" data-v="${v}">${dg(v)}</button>`).join('')}</div><div class="hint" style="text-align:center">${t('hint_' + ty)}</div>`;
+  if (ty === 'income') {
+    h += `<span class="lab">${t('received_from')}</span><div class="chips" style="flex-wrap:wrap">${SOURCES.filter(s => !s.sys).map(s => `<button type="button" class="chip ${D.src === s.id ? 'on' : ''}" data-a="fsrc" data-id="${s.id}">${s.emoji} ${esc(nm(s))}</button>`).join('')}</div>`;
+    h += `<span class="lab">${t('into_wallet')}</span><div class="wsel">${S.wallets.map(w => walOpt(w, D.walletId, 'fwal')).join('')}</div>`;
+  } else if (ty === 'expense') {
+    const use = {}; calc().live.forEach(x => { if (x.type === 'expense') use[x.catId] = (use[x.catId] || 0) + 1; });
+    const cats = S.cats.slice().sort((a, b) => (use[b.id] || 0) - (use[a.id] || 0) || a.order - b.order);
+    h += `<span class="lab">${t('category')}</span><div class="cgrid ${!D.open && cats.length > 12 ? 'cg-clip' : ''}">${cats.map(c => `<button type="button" class="copt ${D.catId === c.id ? 'on' : ''}" style="--cc:${c.color}" data-a="fcat" data-id="${c.id}"><span class="e">${c.emoji}</span><span>${esc(nm(c))}</span></button>`).join('')}</div>`;
+    if (cats.length > 12) h += `<button type="button" class="link" data-a="ftoggle" style="margin-top:6px">${D.open ? t('show_less') : t('show_all')} ${ic(D.open ? 'chevD' : 'chevD', 14)}</button>`;
+    h += `<span class="lab">${t('pay_from')}</span><div class="wsel">${S.wallets.map(w => walOpt(w, D.walletId, 'fwal')).join('')}</div>`;
+  } else {
+    h += `<span class="lab">${t('from_w')}</span><div class="wsel">${S.wallets.map(w => walOpt(w, D.walletId, 'fwal')).join('')}</div><div class="swap-arrow">${ic('swap', 20)}</div><span class="lab" style="margin-top:4px">${t('to_w')}</span><div class="wsel">${S.wallets.map(w => walOpt(w, D.toWalletId, 'fto')).join('')}</div><div class="hint">${t('tr_note')}</div>`;
+  }
+  h += `<span class="lab">${t('date')}</span><div class="row2"><input class="inp" type="date" id="f-date" value="${D.date}" max="${todayStr()}" aria-label="${t('date')}"><input class="inp" type="time" id="f-time" value="${D.timeTouched ? D.time : nowD().time}" aria-label="${t('time')}"></div>
+  <div class="chips" style="margin-top:8px"><button type="button" class="chip" data-a="fdate" data-d="0">${t('today')}</button><button type="button" class="chip" data-a="fdate" data-d="-1">${t('yesterday')}</button></div>
+  <span class="lab" style="margin-top:8px">${t('note_opt')}</span><input class="inp" id="f-note" maxlength="300" placeholder="${t('note_ph_' + ty)}" value="${esc(D.note)}" autocomplete="off">`;
+  if (D.err) h += `<div class="err ${D.warn ? 'warn' : ''}" role="alert">${esc(D.err)}</div>`;
+  h += `<div class="btns"><button type="button" class="btn ${col}" data-a="fsave" ${D.busy ? 'disabled' : ''}>${ic('check', 20)} ${D.warn ? t('save_anyway') : isEdit ? t('update') : t('save')}</button></div>`;
+  return h;
+}
+const refreshForm = () => { const w = $('#formWrap'); if (w) w.innerHTML = formHTML(); };
+function vAdd() { return `<div class="top"><h1 style="font-size:22px;flex:1">${t('add_title')}</h1></div><div id="formWrap">${formHTML()}</div>`; }
+function saveDraft() {
+  if (D.busy) return; const fail = (e) => { D.err = e; D.warn = false; D.dupOk = false; refreshForm(); };
+  const a = parseMoney(D.amount); if (isNaN(a)) return fail(t('err_amount'));
+  if (!isDate(D.date)) return fail(t('err_date')); if (D.date > todayStr()) return fail(t('err_future'));
+  if (!S.wallets.some(w => w.id === D.walletId)) return fail(t('err_wallet'));
+  const time = D.timeTouched && /^\d{2}:\d{2}$/.test(D.time) ? D.time : nowD().time;
+  const x = { type: D.type, amount: a, date: D.date, time, walletId: D.walletId, note: D.note.trim().slice(0, 300) };
+  if (D.type === 'expense') { if (!D.catId || !S.cats.some(c => c.id === D.catId)) return fail(t('err_cat')); x.catId = D.catId; }
+  if (D.type === 'income') x.source = D.src;
+  if (D.type === 'transfer') { if (!D.toWalletId || !S.wallets.some(w => w.id === D.toWalletId)) return fail(t('err_wallet')); if (D.toWalletId === D.walletId) return fail(t('err_same')); x.toWalletId = D.toWalletId; }
+  let e; const ty = D.type, isEdit = !!D.editId;
+  if (isEdit) e = updateTx(D.editId, x);
+  else {
+    x.id = uid(); x.createdAt = Date.now();
+    const dup = S.tx.find(y => !y.deletedAt && Date.now() - y.createdAt < 120000 && y.type === x.type && y.amount === x.amount && y.walletId === x.walletId && y.date === x.date && (y.catId || '') === (x.catId || '') && (y.source || '') === (x.source || '') && (y.toWalletId || '') === (x.toWalletId || '') && y.note === x.note);
+    if (dup && !D.dupOk) { D.dupOk = true; D.warn = true; D.err = t('warn_dup'); refreshForm(); return; }
+    e = addTx(x);
+  }
+  if (e) return fail(e);
+  D.busy = true; const w = calc().w[x.walletId] || blankW();
+  const title = isEdit ? t('ok_edit') : t('ok_' + ty), sub = ty === 'transfer' ? `${money(a)} · ${esc(nm(walById(x.walletId)))} → ${esc(nm(walById(x.toWalletId)))}` : `${money(a)} · ${esc(nm(walById(x.walletId)))}<br>${t('now_bal')}: ${money(w.bal)}`;
+  _saveChain.then(() => {
+    if (S.saveError) { D.busy = false; return fail(t('err_save')); }
+    success(title, sub, () => { if (isEdit) { closeSheet(); render(); } else { D = newDraft(ty); go('home'); } });
+  });
+}
+
+/* ================= REPORTS ================= */
+const R = { m: 'month', a: null };
+function rRange() { const a = R.a || todayStr(); if (R.m === 'day') return [a, a]; if (R.m === 'week') { const s = weekStart(a); return [s, addDays(s, 6)]; } if (R.m === 'month') return [monthStart(a), monthEnd(a)]; return ['0000-01-01', '9999-12-31']; }
+function rLabel() { const [a, b] = rRange(); if (R.m === 'day') return dateFull(a); if (R.m === 'week') return dateShort(a) + ' – ' + dateShort(b); if (R.m === 'month') return monthLabel(a); return t('all_time'); }
+function vReports() {
+  const td = todayStr(); R.a = R.a || td; const [a, b] = rRange(), c = calc(), sm = summarize(a, b), net = sm.inc - sm.exp, end = b < td ? b : td;
+  let h = `<div class="top"><h1 style="font-size:22px;flex:1">${t('tab_reports')}</h1></div>
+  <div class="stat3"><div><small>${t('life_in')}</small><b class="num pos">${money(c.inc)}</b></div><div><small>${t('life_out')}</small><b class="num neg">${money(c.exp)}</b></div><div><small>${t('cur_bal')}</small><b class="num">${money(c.bal)}</b></div></div>
+  <div class="seg" style="margin-top:16px">${[['day', 'p_day'], ['week', 'p_week'], ['month', 'p_month'], ['all', 'p_all']].map(p => `<button class="${R.m === p[0] ? 'on' : ''}" data-a="rm" data-m="${p[0]}">${t(p[1])}</button>`).join('')}</div>`;
+  if (R.m !== 'all') h += `<div class="pnav"><button class="ibtn" data-a="rnav" data-d="-1" aria-label="${t('prev')}">${ic('chevL', 18)}</button><b>${rLabel()}</b><button class="ibtn" data-a="rnav" data-d="1" ${b >= td ? 'disabled style="opacity:.35"' : ''} aria-label="${t('next')}">${ic('chevR', 18)}</button></div>`; else h += `<div class="pnav" style="justify-content:center"><b>${rLabel()}</b></div>`;
+  h += `<div class="stat3"><div><small>${t('income')}</small><b class="num pos">${money(sm.inc)}</b></div><div><small>${t('expense')}</small><b class="num neg">${money(sm.exp)}</b></div><div><small>${t('net')}</small><b class="num ${net < 0 ? 'neg' : 'pos'}">${money(net, { plus: true })}</b></div></div>`;
+  /* category */
+  h += `<div class="sec-h"><h2>${t('by_cat')}</h2><span class="muted" style="font-size:13px">${rLabel()}</span></div><div class="card">${sm.exp > 0 ? breakdownHTML(sm.byCat, sm.exp) + `<div style="margin-top:14px">${catListHTML(sm.byCat, sm.exp)}</div>` : emptyHTML('📊', t('empty_cat'), t('empty_cat_p'))}</div>`;
+  /* spending bars */
+  let labels = [], vals = [], hl = null, title = t('daily_spend');
+  if (R.m === 'day') { for (let i = 6; i >= 0; i--) { const d = addDays(a, -i); labels.push(DOWS[lang()][dowOf(d)]); vals.push(summarize(d, d).exp); } hl = 6; }
+  else if (R.m === 'week') { const by = sm.byDay; for (let i = 0; i < 7; i++) { const d = addDays(a, i); labels.push(DOWS[lang()][dowOf(d)]); vals.push(by[d] || 0); if (d === td) hl = i; } }
+  else if (R.m === 'month') { const n = +b.slice(8); for (let i = 1; i <= n; i++) { labels.push(dg(i)); vals.push(sm.byDay[a.slice(0, 8) + String(i).padStart(2, '0')] || 0); } if (td.slice(0, 7) === a.slice(0, 7)) hl = +td.slice(8) - 1; }
+  else { title = t('monthly_spend'); const first = c.live.length ? c.live.reduce((m, x) => (x.date < m ? x.date : m), td) : td; let st = monthStart(first); const lim = addMonths(monthStart(td), -11); if (st < lim) st = lim; for (let m = st; m <= td; m = addMonths(m, 1)) { labels.push(MSHORT[lang()][+m.slice(5, 7) - 1]); vals.push(summarize(m, monthEnd(m)).exp); } hl = labels.length - 1; }
+  h += `<div class="sec-h"><h2>${title}</h2></div><div class="card">${vals.some(v => v > 0) ? barChart(labels, [{ name: t('expense'), color: 'var(--expense)', vals }], { hl, aria: title }) : emptyHTML('📉', t('empty_spend'), t('empty_cat_p'))}</div>`;
+  /* monthly comparison */
+  const anchor = R.m === 'all' ? monthStart(td) : monthStart(a), ml = [], iv = [], ev = [];
+  for (let i = 5; i >= 0; i--) { const m = addMonths(anchor, -i), s = summarize(m, monthEnd(m)); ml.push(MSHORT[lang()][+m.slice(5, 7) - 1]); iv.push(s.inc); ev.push(s.exp); }
+  h += `<div class="sec-h"><h2>${t('month_cmp')}</h2></div><div class="card"><div class="keyrow"><span><i style="background:var(--income)"></i>${t('income')}</span><span><i style="background:var(--expense)"></i>${t('expense')}</span></div>${iv.some(v => v) || ev.some(v => v) ? barChart(ml, [{ name: t('income'), color: 'var(--income)', vals: iv }, { name: t('expense'), color: 'var(--expense)', vals: ev }], { aria: t('month_cmp'), every: 1 }) : emptyHTML('📆', t('empty_spend'), t('empty_cat_p'))}</div>`;
+  /* trend */
+  const ts = addDays(end, -29), tsum = summarize(ts, end), tv = []; for (let i = 0; i < 30; i++) tv.push(tsum.byDay[addDays(ts, i)] || 0); const tavg = Math.round(tsum.exp / 30);
+  h += `<div class="sec-h"><h2>${t('trend')}</h2><span class="muted" style="font-size:13px">${t('last30')}</span></div><div class="card">${tsum.exp > 0 ? lineChart(tv, [dateShort(ts), dateShort(end)], tavg) : emptyHTML('📈', t('empty_spend'), t('empty_cat_p'))}</div>`;
+  /* wallets */
+  const maxb = Math.max(1, ...S.wallets.map(w => (c.w[w.id] || blankW()).bal));
+  h += `<div class="sec-h"><h2>${t('wallet_bal')}</h2></div><div class="card">${S.wallets.map(w => { const bb = (c.w[w.id] || blankW()).bal; return `<div class="wbar"><span class="n">${w.emoji} ${esc(nm(w))}</span><span class="t"><i style="width:0;background:${w.color}" data-w="${Math.max(0, (bb / maxb) * 100)}%"></i></span><b class="num">${money(bb)}</b></div>`; }).join('')}</div>`;
+  /* insights */
+  const days = R.m === 'all' ? Math.max(1, Math.round((parseD(td) - parseD(c.live.length ? c.live.reduce((m, x) => (x.date < m ? x.date : m), td) : td)) / 864e5) + 1) : Math.max(1, Math.round((parseD(end) - parseD(a)) / 864e5) + 1);
+  const topDay = Object.entries(sm.byDay).sort((x, y) => y[1] - x[1])[0], topCat = Object.entries(sm.byCat).sort((x, y) => y[1] - x[1])[0]; let ins = '';
+  if (sm.exp > 0) {
+    ins += `<div class="insight"><span class="e">📅</span><span>${t('i_avg')}: <b>${money(Math.round(sm.exp / days))}</b></span></div>`;
+    if (topDay) ins += `<div class="insight"><span class="e">🔺</span><span>${t('i_topday')}: <b>${dateShort(topDay[0])}</b> · ${money(topDay[1])}</span></div>`;
+    if (topCat) ins += `<div class="insight"><span class="e">${catById(topCat[0]).emoji}</span><span>${t('i_topcat')}: <b>${esc(nm(catById(topCat[0])))}</b> · ${money(topCat[1])}</span></div>`;
+    if (R.m !== 'all') { const pa = R.m === 'day' ? addDays(a, -1) : R.m === 'week' ? addDays(a, -7) : addMonths(monthStart(a), -1), pb = R.m === 'day' ? pa : R.m === 'week' ? addDays(pa, 6) : monthEnd(pa), pe = summarize(pa, pb).exp; if (pe > 0) { const ch = Math.round(((sm.exp - pe) / pe) * 100); ins += `<div class="insight"><span class="e">${ch > 0 ? '📈' : '📉'}</span><span>${t('i_prev')}: <b class="${ch > 0 ? 'neg' : 'pos'}">${ch > 0 ? '+' : '−'}${dg(Math.abs(ch))}%</b></span></div>`; } }
+  }
+  if (ins) h += `<div class="sec-h"><h2>${t('insights')}</h2></div><div class="card" style="padding:8px 16px">${ins}</div>`;
+  return h;
+}
+
+/* ================= SETTINGS ================= */
+const ACCENTS = ['#0E9F6E', '#2F5DE8', '#7C4DDB', '#0E9AA7', '#E8800F', '#E5487A', '#475569'];
+const WALLET_EMOJI = ['👛', '💵', '📱', '🐷', '🏦', '💳', '🪙', '💰', '🎒', '🏠', '🧧', '🎯'];
+const CAT_EMOJI = ['🍛', '🍔', '🍕', '🥤', '🍎', '🛒', '🚕', '🚲', '✈️', '📖', '💻', '🖨️', '💡', '🔌', '🧾', '🏫', '🧑‍🏫', '🎬', '⚽', '🎵', '💈', '🧹', '🛏️', '🐶', '🌱', '🕌', '🤝', '💸'];
+const sw = (on, a, extra = '') => `<label class="sw"><input type="checkbox" ${on ? 'checked' : ''} data-a="${a}" ${extra}><i></i></label>`;
+const segB = (cur, act, opts) => `<div class="seg">${opts.map(o => `<button class="${cur === o[0] ? 'on' : ''}" data-a="${act}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>`;
+let installEvt = null;
+function vSettings() {
+  const s = S.settings, c = calc(), nm_ = (s.name || '').trim();
+  let h = `<div class="top"><h1 style="font-size:22px;flex:1">${t('tab_settings')}</h1></div>
+  <section class="card" id="sec-profile" style="text-align:center"><button class="avatar pavatar" data-a="avatar" title="${t('tip_avatar')}">${s.avatar ? `<img src="${s.avatar}" alt="">` : esc((nm_ || appName()).slice(0, 1))}</button>
+  <div style="display:flex;gap:8px;justify-content:center;margin:10px 0 4px"><button class="chip" data-a="avatar">${ic('camera', 14)} ${t('change_photo')}</button>${s.avatar ? `<button class="chip" data-a="avatarx">${t('remove')}</button>` : ''}</div>
+  <div style="text-align:left"><span class="lab">${t('profile_name')}</span><input class="inp" id="s-name" maxlength="30" value="${esc(s.name)}" placeholder="${t('name_ph')}"><span class="lab">${t('app_name')}</span><input class="inp" id="s-app" maxlength="24" value="${esc(s.appName || '')}" placeholder="${t('appName')}"><div class="hint">${t('app_name_h')}</div></div></section>`;
+  h += `<div class="shead">${t('appearance')}</div><section class="card">
+  <span class="lab" style="margin-top:0">${t('theme')}</span>${segB(s.theme, 'theme', [['light', '☀️ ' + t('th_light')], ['dark', '🌙 ' + t('th_dark')], ['system', '📱 ' + t('th_sys')]])}
+  <span class="lab">${t('language')}</span>${segB(s.lang, 'lang', [['bn', 'বাংলা'], ['en', 'English']])}
+  <span class="lab">${t('num_fmt')}</span>${segB(s.numFmt, 'numfmt', [['auto', t('nf_auto')], ['bn', '১২৩'], ['en', '123']])}
+  <span class="lab">${t('cur_fmt')}</span>${segB(s.curFmt, 'curfmt', [['symbol', '৳ ' + dg(500)], ['suffix', dg(500) + (lang() === 'bn' ? ' টাকা' : ' Taka')], ['code', 'BDT ' + dg(500)]])}
+  <span class="lab">${t('accent')}</span><div class="swatches">${ACCENTS.map(x => `<button class="swatch ${s.accent.toLowerCase() === x.toLowerCase() ? 'on' : ''}" style="--sc:${x}" data-a="accent" data-v="${x}" aria-label="${x}">${s.accent.toLowerCase() === x.toLowerCase() ? ic('check', 16, 3) : ''}</button>`).join('')}<input type="color" id="s-accent" value="${s.accent}" title="${t('custom_color')}" aria-label="${t('custom_color')}"></div></section>`;
+  h += `<div class="shead">${t('dash_cards')}</div><section class="card" style="padding:4px 16px">${[['stats', 'dc_stats'], ['monthly', 'dc_monthly'], ['wallets', 'dc_wallets'], ['quick', 'dc_quick'], ['recent', 'dc_recent'], ['breakdown', 'dc_break'], ['today', 'dc_today']].map(k => `<div class="srow"><div class="l"><b>${t(k[1])}</b></div>${sw(s.show[k[0]], 'show', `data-k="${k[0]}"`)}</div>`).join('')}</section>`;
+  h += `<div class="shead" id="sec-wallets">${t('wallets')}</div><section class="card" style="padding:4px 16px">${S.wallets.map(w => `<button class="srow" data-a="editw" data-id="${w.id}"><span class="e">${w.emoji}</span><div class="l"><b>${esc(nm(w))}</b><small class="num">${money((c.w[w.id] || blankW()).bal)}</small></div>${ic('chevR', 18)}</button>`).join('')}<button class="srow" data-a="editw" data-id="" style="color:var(--accent-ink)"><span class="e">➕</span><div class="l"><b>${t('add_wallet')}</b></div></button></section>`;
+  h += `<div class="shead" id="sec-cats">${t('categories')}</div><section class="card" style="padding:4px 16px">${S.cats.map(x => `<button class="srow" data-a="editc" data-id="${x.id}"><span class="e" style="background:color-mix(in srgb,${x.color} 20%,var(--card));border-radius:10px;padding:2px 0">${x.emoji}</span><div class="l"><b>${esc(nm(x))}</b></div><i style="width:14px;height:14px;border-radius:50%;background:${x.color}"></i>${ic('chevR', 18)}</button>`).join('')}<button class="srow" data-a="editc" data-id="" style="color:var(--accent-ink)"><span class="e">➕</span><div class="l"><b>${t('add_cat')}</b></div></button></section>`;
+  h += `<div class="shead">${t('rules')}</div><section class="card" style="padding:4px 16px"><div class="srow"><div class="l"><b>${t('allow_neg')}</b><small>${t('allow_neg_s')}</small></div>${sw(s.allowNegative, 'neg')}</div></section>`;
+  const mode = { idb: 'IndexedDB', ls: 'localStorage', mem: t('mem_only') }[S.storeMode];
+  h += `<div class="shead">${t('data')}</div><section class="card" style="padding:4px 16px">
+  <button class="srow" data-a="backup"><span class="e">${ic('download', 22)}</span><div class="l"><b>${t('backup')}</b><small>${s.lastBackup ? t('last_backup', dateFull(new Date(s.lastBackup + 6 * 3600e3).toISOString().slice(0, 10))) : t('never_backup')}</small></div>${ic('chevR', 18)}</button>
+  <button class="srow" data-a="restore"><span class="e">${ic('upload', 22)}</span><div class="l"><b>${t('restore')}</b><small>${t('restore_s')}</small></div>${ic('chevR', 18)}</button>
+  <button class="srow" data-a="csv"><span class="e">📄</span><div class="l"><b>${t('csv')}</b><small>${t('csv_s')}</small></div>${ic('chevR', 18)}</button>
+  <button class="srow" data-a="snaps"><span class="e">🕘</span><div class="l"><b>${t('snaps')}</b><small>${t('snaps_s')}</small></div>${ic('chevR', 18)}</button>
+  <button class="srow" data-a="trash"><span class="e">🗑️</span><div class="l"><b>${t('trash')}</b><small>${t('n_deleted', dg(S.tx.filter(x => x.deletedAt).length))}</small></div>${ic('chevR', 18)}</button>
+  <button class="srow" data-a="reset" style="color:var(--expense)"><span class="e">⚠️</span><div class="l"><b>${t('reset')}</b></div>${ic('chevR', 18)}</button></section>
+  <section class="card" style="margin-top:12px"><div class="insight" style="padding-top:0"><span class="e">${ic('shield', 20)}</span><span><b>${t('storage')}: ${mode}</b><br><span class="muted" style="font-size:12.5px">${t('storage_s')} ${S.persisted ? '✓ ' + t('persisted') : ''} <span id="st-est"></span></span></span></div>
+  <div class="insight"><span class="e">☁️</span><span class="muted" style="font-size:12.5px">${t('cloud_note')}</span></div>
+  ${installEvt ? `<button class="btn ghost" style="margin-top:6px" data-a="install">📲 ${t('install')}</button>` : `<div class="insight"><span class="e">📲</span><span class="muted" style="font-size:12.5px">${t('install_how')}</span></div>`}</section>
+  <p class="hint" style="text-align:center;margin-top:18px">${esc(appName())} · v1.0 · ${t('safe_note')}</p>`;
+  return h;
+}
+
+/* ---- wallet sheets ---- */
+let WD = null;
+function walletSheetHTML() {
+  const isNew = WD.isNew, c = calc(), cur = (c.w[WD.id] || blankW()).bal;
+  return `${shTop(isNew ? t('add_wallet') : t('edit_wallet'))}
+  <span class="lab">${t('name')}</span><input class="inp" id="w-name" maxlength="24" value="${esc(WD.name)}" placeholder="${t('wallet_ph')}">
+  <span class="lab">${t('icon')}</span><div class="emojis">${WALLET_EMOJI.map(e => `<button class="${WD.emoji === e ? 'on' : ''}" data-a="wemoji" data-e="${e}">${e}</button>`).join('')}</div><input class="inp" id="w-emoji" style="margin-top:8px" maxlength="8" value="${esc(WD.emoji)}" aria-label="${t('own_emoji')}"><div class="hint">${t('own_emoji')}</div>
+  <span class="lab">${t('color')}</span><div class="swatches">${['#F59E0B', '#14B8A6', '#E2136E', '#8B5CF6', '#2F6BFF', '#EF4444', '#22C55E', '#64748B'].map(x => `<button class="swatch ${WD.color.toLowerCase() === x.toLowerCase() ? 'on' : ''}" style="--sc:${x}" data-a="wcolor" data-v="${x}" aria-label="${x}"></button>`).join('')}<input type="color" id="w-color" value="${WD.color}"></div>
+  ${isNew ? `<span class="lab">${t('opening')}</span><input class="inp" id="w-init" inputmode="decimal" placeholder="${dg(0)}" value="${esc(WD.initial)}"><div class="hint">${t('opening_s')}</div>` : `<div class="card" style="margin-top:18px;background:var(--card2);box-shadow:none"><b>${t('reconcile')}</b><div class="hint" style="margin-top:2px">${t('reconcile_s')}</div><div class="insight" style="padding-bottom:0"><span>${t('in_app')}: <b class="num">${money(cur)}</b></span></div><div style="display:flex;gap:8px;margin-top:8px"><input class="inp" id="w-actual" inputmode="decimal" placeholder="${t('actual_ph')}" value="${esc(WD.actual || '')}"><button class="btn sm" data-a="wreconcile" style="flex:none">${t('match')}</button></div></div>`}
+  ${WD.err ? `<div class="err" role="alert">${esc(WD.err)}</div>` : ''}
+  <div class="btns ${isNew ? '' : 'two'}"><button class="btn" data-a="wsave">${ic('check', 20)} ${t('save')}</button>${isNew ? '' : `<button class="btn danger" data-a="wdel">${ic('trash', 18)} ${t('delete')}</button>`}</div>`;
+}
+const setSheet = h => { $('#sheet').innerHTML = '<div class="grab"></div>' + h; };
+function openWallet(id) {
+  const w = id ? walById(id) : { id: uid(), emoji: '👛', color: '#14B8A6', custom: null, isNew: true };
+  WD = { id: w.id, isNew: !id, emoji: w.emoji, color: w.color, name: id ? nm(w) : '', initial: '', actual: '', err: '', src: w };
+  openSheet(walletSheetHTML());
+}
+function walletView(id) {
+  const w = walById(id), c = calc(), q = c.w[id] || blankW(), L = c.sorted.filter(x => x.walletId === id || x.toWalletId === id).slice(0, 12);
+  openSheet(`${shTop(w.emoji + ' ' + esc(nm(w)))}<div class="card" style="--wc:${w.color};background:color-mix(in srgb,${w.color} 13%,var(--card));text-align:center"><div class="muted" style="font-size:13px">${t('cur_bal')}</div><div class="num" style="font-size:32px;font-weight:800">${money(q.bal)}</div></div>
+  <div class="stat3" style="margin-top:10px"><div><small>${t('w_recv')}</small><b class="num pos">${money(q.inc)}</b></div><div><small>${t('w_spent')}</small><b class="num neg">${money(q.exp)}</b></div><div><small>${t('w_trf')}</small><b class="num blu">${money(q.tin - q.tout, { plus: true })}</b></div></div>
+  <div class="sec-h"><h2>${t('history')}</h2></div><div class="card" style="padding:4px 14px">${L.length ? `<div class="txl">${L.map(x => txRow(x, { date: true })).join('')}</div>` : emptyHTML('🌱', t('empty_tx'), t('empty_tx_s'))}</div>
+  <div class="btns two"><button class="btn ghost" data-a="editw" data-id="${id}">${ic('edit', 18)} ${t('edit_wallet')}</button><button class="btn" data-a="newfor" data-id="${id}">${ic('plus', 18)} ${t('add_here')}</button></div>`);
+}
+/* ---- category sheet ---- */
+let CD = null;
+function catSheetHTML() {
+  return `${shTop(CD.isNew ? t('add_cat') : t('edit_cat'))}<span class="lab">${t('name')}</span><input class="inp" id="c-name" maxlength="24" value="${esc(CD.name)}" placeholder="${t('cat_ph')}">
+  <span class="lab">${t('icon')}</span><div class="emojis">${[...new Set([CD.emoji, ...CAT_EMOJI])].map(e => `<button class="${CD.emoji === e ? 'on' : ''}" data-a="cemoji" data-e="${e}">${e}</button>`).join('')}</div><input class="inp" id="c-emoji" style="margin-top:8px" maxlength="8" value="${esc(CD.emoji)}"><div class="hint">${t('own_emoji')}</div>
+  <span class="lab">${t('color')}</span><div class="swatches">${['#EF4444', '#F97316', '#EAB308', '#22C55E', '#14B8A6', '#3B82F6', '#8B5CF6', '#EC4899'].map(x => `<button class="swatch ${CD.color.toLowerCase() === x.toLowerCase() ? 'on' : ''}" style="--sc:${x}" data-a="ccolor" data-v="${x}" aria-label="${x}"></button>`).join('')}<input type="color" id="c-color" value="${CD.color}"></div>
+  ${CD.err ? `<div class="err" role="alert">${esc(CD.err)}</div>` : ''}<div class="btns ${CD.isNew ? '' : 'two'}"><button class="btn" data-a="csave">${ic('check', 20)} ${t('save')}</button>${CD.isNew ? '' : `<button class="btn danger" data-a="cdel">${ic('trash', 18)} ${t('delete')}</button>`}</div>${CD.isNew ? '' : `<div class="hint" style="text-align:center">${t('cat_del_s')}</div>`}`;
+}
+function openCat(id) { const c = id ? catById(id) : { id: uid(), emoji: '🏷️', color: catColor(S.cats.length), custom: null }; CD = { id: c.id, isNew: !id, name: id ? nm(c) : '', emoji: c.emoji, color: c.color, err: '', src: c }; openSheet(catSheetHTML()); }
+
+/* ---- notifications / data sheets ---- */
+function openNotices() {
+  const L = notices();
+  openSheet(`${shTop(t('notifications'))}${L.length ? L.map(n => `<div class="notice"><span class="e">${n.e}</span><div style="flex:1"><b>${esc(n.b)}</b><div class="muted" style="font-size:13px">${esc(n.s)}</div>${n.a ? `<button class="chip" style="margin-top:8px" data-a="${n.a === 'new' ? 'notice-new' : n.a}" data-t="${n.at || ''}">${esc(n.al)}</button>` : ''}</div></div>`).join('') : emptyHTML('✨', t('n_none'), t('n_none_s'))}`);
+}
+function deliver(name, text, mime, title) {
+  if (window.self === window.top) {
+    try { const u = URL.createObjectURL(new Blob([text], { type: mime })), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); toast(t('downloaded', name)); return; } catch (e) { /* fall through to copy view */ }
+  }
+  openSheet(`${shTop(title)}<p class="hint" style="font-size:13.5px">${t('copy_hint')}</p><textarea id="outTxt" class="inp code" readonly>${esc(text)}</textarea><div class="btns"><button class="btn" data-a="copyout">${ic('check', 18)} ${t('copy')}</button></div>`);
+}
+function doBackup() { S.settings.lastBackup = Date.now(); saveSettings(); deliver('amar-hisab-backup-' + todayStr() + '.json', JSON.stringify(backupObj(), null, 1), 'application/json', t('backup')); }
+let IMP = null;
+function openRestore() {
+  IMP = null;
+  openSheet(`${shTop(t('restore'))}<p class="hint" style="font-size:13.5px">${t('imp_help')}</p><input type="file" id="imp-file" accept=".json,.csv,.txt,application/json,text/csv,text/plain" class="inp" style="padding:10px"><span class="lab">${t('or_paste')}</span><textarea id="imp-text" class="inp code" placeholder="{ ... }  /  date,time,type,..."></textarea><div id="imp-out"></div><div class="btns"><button class="btn ghost" data-a="imp-check">${t('check')}</button></div>`);
+}
+function impCheck() {
+  const text = ($('#imp-text').value || '').trim(), out = $('#imp-out'); IMP = null;
+  if (!text) { out.innerHTML = `<div class="err">${t('err_empty')}</div>`; return; }
+  try {
+    if (text[0] === '{') { const p = parseBackup(text); IMP = { kind: 'json', p }; out.innerHTML = `<div class="card" style="margin-top:12px"><b>${t('imp_found', dg(p.tx.length), dg(p.wallets.length))}</b><div class="btns two"><button class="btn sm" data-a="imp-merge">${t('merge')}</button><button class="btn sm danger" data-a="imp-replace">${t('replace')}</button></div><div class="hint">${t('merge_s')}</div></div>`; }
+    else { const rows = parseCSV(text); if (rows.length < 2 || rows[0].map(s => s.trim()).join(',') !== CSV_HEAD.join(',')) throw new Error(t('err_csv')); IMP = { kind: 'csv', text }; out.innerHTML = `<div class="card" style="margin-top:12px"><b>${t('csv_found', dg(rows.length - 1))}</b><div class="btns"><button class="btn sm" data-a="imp-csv">${t('import')}</button></div></div>`; }
+  } catch (e) { out.innerHTML = `<div class="err" role="alert">${esc(e.message)}</div>`; }
+}
+async function openSnaps() {
+  const all = (await Store.all('snap')).sort((a, b) => b.at - a.at);
+  openSheet(`${shTop(t('snaps'))}<p class="hint" style="font-size:13.5px">${t('snaps_help')}</p>${all.length ? all.map(s => { const d = new Date(s.at + 6 * 3600e3).toISOString(); return `<div class="srow"><span class="e">${s.kind === 'p' ? '🛡️' : '🕘'}</span><div class="l"><b>${dateFull(d.slice(0, 10))} · ${timeLabel(d.slice(11, 16))}</b><small>${t('n_tx', dg(s.count))} · ${s.kind === 'p' ? t('snap_before') : t('snap_auto')}</small></div><button class="btn sm ghost" data-a="snap-restore" data-id="${s.id}">${t('restore_btn')}</button></div>`; }).join('') : emptyHTML('🕘', t('snaps_none'), t('snaps_none_s'))}`);
+}
+function openTrash() {
+  const L = S.tx.filter(x => x.deletedAt).sort((a, b) => b.deletedAt - a.deletedAt);
+  openSheet(`${shTop(t('trash'))}<p class="hint" style="font-size:13.5px">${t('trash_help')}</p>${L.length ? L.map(x => { const i = txInfo(x); return `<div class="tx ${i.cls}" style="--tc:${i.color}"><div class="em">${i.em}</div><div class="mid"><div class="t1">${esc(i.title)}</div><div class="t2">${dateShort(x.date)} · ${esc(i.sub)}</div></div><div class="amt num">${i.amt}</div><button class="chip" data-a="t-restore" data-id="${x.id}">${t('restore_btn')}</button><button class="ibtn" style="width:34px;height:34px" data-a="t-purge" data-id="${x.id}" aria-label="${t('delete_forever')}" title="${t('delete_forever')}">${ic('x', 16)}</button></div>`; }).join('') : emptyHTML('🗑️', t('trash_none'), t('trash_none_s'))}`);
+}
+function openReset() {
+  openSheet(`${shTop(t('reset'))}<div class="err" style="margin-top:8px">${t('reset_warn')}</div><span class="lab">${t('reset_type', t('reset_word'))}</span><input class="inp" id="rs-in" autocomplete="off"><div class="btns"><button class="btn danger" id="rs-btn" data-a="reset-go" disabled>${ic('trash', 18)} ${t('reset')}</button></div>`);
+}
+async function doReset() {
+  await snapshot('p'); const keep = S.settings.lang; S.tx = []; S.wallets = defaultWallets(); S.cats = defaultCats(); S.settings = defaultSettings(); S.settings.lang = keep; S.settings.onboarded = true;
+  const ops = [{ op: 'clear', s: 'tx' }, { op: 'clear', s: 'wallets' }, { op: 'clear', s: 'cats' }, putSettings()]; S.wallets.forEach(x => ops.push({ op: 'put', s: 'wallets', o: x })); S.cats.forEach(x => ops.push({ op: 'put', s: 'cats', o: x }));
+  bump(); await persist(ops); closeSheet(); render(); toast(t('reset_done'));
+}
+function openWelcome() {
+  openSheet(`<div style="text-align:center"><div class="big-ic" style="background:var(--accent-soft)">💰</div><h3>${t('welcome_t')}</h3><p class="muted" style="margin:4px 0 0">${t('welcome_s')}</p></div>
+  <span class="lab">${t('language')}</span>${segB(S.settings.lang, 'wlang', [['bn', 'বাংলা'], ['en', 'English']])}<span class="lab">${t('profile_name')}</span><input class="inp" id="wl-name" maxlength="30" placeholder="${t('name_ph')}" value="${esc(S.settings.name)}"><div class="btns"><button class="btn" data-a="wstart">${t('start')}</button></div>`);
+}
+
+/* ================= theme / render / nav ================= */
+let TAB = 'home', lastTab = null, themeTouched = false;
+const TABS = ['home', 'history', 'add', 'reports', 'settings'];
+function applyTheme() {
+  const r = document.documentElement; r.lang = lang(); const th = S.settings.theme;
+  if (th !== 'system') r.setAttribute('data-theme', th); else if (themeTouched) r.removeAttribute('data-theme');
+  r.style.setProperty('--accent', S.settings.accent); document.title = appName();
+}
+function renderNav() {
+  const b = (k, i, l) => `<button class="${TAB === k ? 'on' : ''}" data-a="tab" data-t="${k}" ${TAB === k ? 'aria-current="page"' : ''}>${ic(i, 23, TAB === k ? 2.4 : 2)}<span>${l}</span></button>`;
+  $('#nav').innerHTML = b('home', 'home', t('tab_home')) + b('history', 'list', t('tab_history')) + `<button class="fab ${TAB === 'add' ? 'on' : ''}" data-a="tab" data-t="add" aria-label="${t('tab_add')}"><span>${ic('plus', 28, 2.6)}</span>${t('tab_add')}</button>` + b('reports', 'chart', t('tab_reports')) + b('settings', 'sliders', t('tab_settings'));
+}
+function postRender() {
+  runCounts();
+  setTimeout(() => {
+    $$('[data-w]').forEach(e => { e.style.width = e.dataset.w; });
+    $$('.donut circle[data-d]').forEach(e => { e.style.strokeDasharray = e.dataset.d; });
+    $$('[data-anim]').forEach(e => e.classList.add('go'));
+  }, 40);
+}
+const VIEWS = { home: vHome, history: vHistory, add: vAdd, reports: vReports, settings: vSettings };
+function render() {
+  if (!S.ready) return; applyTheme(); renderNav(); const v = $('#view');
+  v.innerHTML = VIEWS[TAB]();
+  if (TAB !== lastTab) { v.classList.remove('view'); void v.offsetWidth; v.classList.add('view'); lastTab = TAB; }
+  postRender();
+  if (TAB === 'add' && !D.amount && !D.editId) { const i = $('#f-amount'); if (i) i.focus({ preventScroll: true }); }
+}
+function go(tab, sec) {
+  if (!TABS.includes(tab)) tab = 'home'; if (tab === 'add' && (D.editId || !D.type)) D = newDraft('expense');
+  TAB = tab; const hh = '#tab-' + tab; if (location.hash !== hh) { try { location.hash = hh; } catch (e) { /* ignore */ } }
+  render(); window.scrollTo(0, 0); if (sec) { const el = $('#sec-' + sec); if (el) el.scrollIntoView(); }
+}
+
+/* ================= actions ================= */
+function armed(el, label) { if (el.dataset.armed) return true; el.dataset.armed = '1'; el.dataset.orig = el.innerHTML; el.textContent = label; setTimeout(() => { if (el.isConnected && el.dataset.armed) { el.innerHTML = el.dataset.orig; delete el.dataset.armed; } }, 3200); return false; }
+const parseM0 = s => { const e = toEnD(s).replace(/[,\s৳]/g, ''); if (e !== '' && /^0*\.?0*$/.test(e)) return 0; return parseMoney(s); };
+const trashUndo = id => toast(t('deleted'), t('undo'), () => { const e = restoreTx(id); if (e) toast(e); else { render(); toast(t('restored')); } });
+
+const ACT = {
+  tab(el) { closeIfOpen(); go(el.dataset.t, el.dataset.sec); },
+  close() { closeSheet(); },
+  new(el) { D = newDraft(el.dataset.t); go('add'); },
+  tx(el) { openTx(el.dataset.id); },
+  edit(el) { const x = S.tx.find(y => y.id === el.dataset.id); if (!x) return; D = newDraft(x.type, x); setSheet(`${shTop(t('edit_tx'))}<div id="formWrap">${formHTML()}</div>`); },
+  del1(el) { if (!armed(el, t('sure_delete'))) return; const id = el.dataset.id, e = trashTx(id); if (e) { toast(e); return; } closeSheet(); render(); trashUndo(id); },
+  wallet(el) { walletView(el.dataset.id); },
+  newfor(el) { closeSheet(); D = newDraft('income'); D.walletId = el.dataset.id; go('add'); },
+  notices() { openNotices(); },
+  'notice-new'(el) { closeSheet(); D = newDraft(el.dataset.t || 'income'); go('add'); },
+  hide() { S.settings.hideBalance = !S.settings.hideBalance; saveSettings(); render(); },
+  hf(el) { H.f = el.dataset.f; H.limit = 100; if (H.f === 'custom' && !H.from) { H.from = monthStart(todayStr()); H.to = todayStr(); } render(); },
+  ht(el) { H.type = el.dataset.f; H.limit = 100; render(); },
+  more() { H.limit += 100; $('#hist-out').innerHTML = histOut(); },
+  /* form */
+  ftype(el) { const ty = el.dataset.t, keep = { amount: D.amount, note: D.note, date: D.date, time: D.time, timeTouched: D.timeTouched }; D = Object.assign(newDraft(ty), keep); refreshForm(); },
+  fqa(el) { D.amount = el.dataset.v; D.err = ''; D.warn = false; refreshForm(); },
+  fcat(el) { D.catId = el.dataset.id; D.err = ''; refreshForm(); },
+  fwal(el) { D.walletId = el.dataset.id; if (D.type === 'transfer' && D.toWalletId === D.walletId) D.toWalletId = (S.wallets.find(w => w.id !== D.walletId) || {}).id; D.err = ''; refreshForm(); },
+  fto(el) { D.toWalletId = el.dataset.id; D.err = ''; refreshForm(); },
+  fsrc(el) { D.src = el.dataset.id; refreshForm(); },
+  fdate(el) { D.date = addDays(todayStr(), +el.dataset.d); D.err = ''; refreshForm(); },
+  ftoggle() { D.open = !D.open; refreshForm(); },
+  fsave() { saveDraft(); },
+  /* reports */
+  rm(el) { R.m = el.dataset.m; R.a = todayStr(); render(); },
+  rnav(el) { const d = +el.dataset.d, a = R.a || todayStr(); let n = R.m === 'day' ? addDays(a, d) : R.m === 'week' ? addDays(a, 7 * d) : addMonths(monthStart(a), d); if (d > 0 && rRange()[1] >= todayStr()) return; if (n > todayStr()) n = todayStr(); R.a = n; render(); },
+  /* settings */
+  theme(el) { themeTouched = true; S.settings.theme = el.dataset.v; saveSettings(); render(); },
+  lang(el) { S.settings.lang = el.dataset.v; saveSettings(); render(); renderNav(); },
+  numfmt(el) { S.settings.numFmt = el.dataset.v; saveSettings(); render(); },
+  curfmt(el) { S.settings.curFmt = el.dataset.v; saveSettings(); render(); },
+  accent(el) { S.settings.accent = el.dataset.v; saveSettings(); render(); },
+  avatar() { $('#avatarIn').click(); },
+  avatarx() { S.settings.avatar = null; saveSettings(); render(); },
+  editw(el) { if (el.dataset.id === '') openWallet(null); else openWallet(el.dataset.id); },
+  wemoji(el) { WD.emoji = el.dataset.e; setSheet(walletSheetHTML()); },
+  wcolor(el) { WD.color = el.dataset.v; setSheet(walletSheetHTML()); },
+  wsave() {
+    const name = WD.name.trim(); if (!name) { WD.err = t('err_name'); setSheet(walletSheetHTML()); return; }
+    const emoji = Array.from(WD.emoji.trim())[0] ? WD.emoji.trim() : '👛'; const src = WD.src || {};
+    const w = { id: WD.id, emoji, color: WD.color, bn: src.bn || name, en: src.en || name, custom: name, order: src.order };
+    if (WD.isNew) { const init = WD.initial.trim() ? parseM0(WD.initial) : 0; if (isNaN(init)) { WD.err = t('err_amount'); setSheet(walletSheetHTML()); return; } saveWallet(w); if (init > 0) addTx({ id: uid(), createdAt: Date.now(), type: 'income', amount: init, date: todayStr(), time: nowD().time, walletId: w.id, source: 'opening', sys: true, note: t('opening') }); }
+    else saveWallet(w);
+    closeSheet(); render(); toast(t('saved'));
+  },
+  wdel(el) { if (!armed(el, t('sure_delete'))) return; if (!deleteWallet(WD.id)) { WD.err = t('err_wallet_used'); setSheet(walletSheetHTML()); return; } closeSheet(); render(); toast(t('deleted_ok')); },
+  wreconcile() {
+    const v = parseM0(WD.actual || ''); if (isNaN(v)) { WD.err = t('err_amount'); setSheet(walletSheetHTML()); return; }
+    const cur = (calc().w[WD.id] || blankW()).bal, diff = v - cur; if (diff === 0) { closeSheet(); toast(t('matched')); return; }
+    const x = { id: uid(), createdAt: Date.now(), type: diff > 0 ? 'income' : 'expense', amount: Math.abs(diff), date: todayStr(), time: nowD().time, walletId: WD.id, sys: true, note: t('reconciled') };
+    if (diff > 0) x.source = 'adjust'; else x.catId = SYS_CAT.id; const e = addTx(x); if (e) { WD.err = e; setSheet(walletSheetHTML()); return; } closeSheet(); render(); toast(t('reconciled_ok', money(Math.abs(diff))));
+  },
+  editc(el) { openCat(el.dataset.id || null); },
+  cemoji(el) { CD.emoji = el.dataset.e; setSheet(catSheetHTML()); },
+  ccolor(el) { CD.color = el.dataset.v; setSheet(catSheetHTML()); },
+  csave() { const name = CD.name.trim(); if (!name) { CD.err = t('err_name'); setSheet(catSheetHTML()); return; } const src = CD.src || {}; saveCat({ id: CD.id, emoji: Array.from(CD.emoji.trim())[0] ? CD.emoji.trim() : '🏷️', color: CD.color, bn: src.bn || name, en: src.en || name, custom: name, order: src.order }); closeSheet(); render(); toast(t('saved')); },
+  cdel(el) { if (!armed(el, t('sure_delete'))) return; if (S.cats.length <= 1) { CD.err = t('err_lastcat'); setSheet(catSheetHTML()); return; } deleteCat(CD.id); closeSheet(); render(); toast(t('deleted_ok')); },
+  backup() { closeIfOpen(); doBackup(); },
+  restore() { openRestore(); },
+  csv() { deliver('amar-hisab-transactions-' + todayStr() + '.csv', toCSV(), 'text/csv;charset=utf-8', t('csv')); },
+  copyout() { const ta = $('#outTxt'); ta.focus(); ta.select(); const ok = () => toast(t('copied')); const bad = () => { try { document.execCommand('copy'); ok(); } catch (e) { toast(t('copy_manual')); } }; if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(ok, bad); else bad(); },
+  'imp-check'() { impCheck(); },
+  'imp-merge'() { const n = mergeIn(IMP.p); closeSheet(); render(); toast(t('imported', dg(n))); },
+  'imp-replace'(el) { if (!armed(el, t('sure_replace'))) return; replaceAll(IMP.p, false).then(() => { closeSheet(); render(); toast(t('restored_ok')); }); },
+  'imp-csv'() { try { const r = importCSV(IMP.text); closeSheet(); render(); toast(t('csv_done', dg(r.added), dg(r.skipped))); } catch (e) { $('#imp-out').innerHTML = `<div class="err">${esc(e.message)}</div>`; } },
+  snaps() { openSnaps(); },
+  async 'snap-restore'(el) { if (!armed(el, t('sure_replace'))) return; const s = (await Store.all('snap')).find(x => x.id === el.dataset.id); if (!s) return; try { await replaceAll(parseBackup(JSON.stringify(s.data)), true); closeSheet(); render(); toast(t('restored_ok')); } catch (e) { toast(e.message); } },
+  trash() { openTrash(); },
+  't-restore'(el) { const e = restoreTx(el.dataset.id); if (e) { toast(e); return; } openTrash(); render(); toast(t('restored')); },
+  't-purge'(el) { if (!armed(el, '✓')) return; purgeTx(el.dataset.id); openTrash(); render(); },
+  reset() { openReset(); },
+  'reset-go'() { doReset(); },
+  install() { if (!installEvt) return; installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); },
+  wlang(el) { S.settings.lang = el.dataset.v; saveSettings(); applyTheme(); openWelcome(); renderNav(); },
+  wstart() { S.settings.name = ($('#wl-name').value || '').trim(); S.settings.onboarded = true; saveSettings(); closeSheet(); render(); }
+};
+function closeIfOpen() { if (sheetOpen) closeSheet(); }
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if (!el || el.tagName === 'INPUT') return;
+  const f = ACT[el.dataset.a]; if (f) { try { f(el, e); } catch (err) { console.error(err); toast(t('err_generic')); } }
+});
+/* inputs & toggles */
+document.addEventListener('input', e => {
+  const id = e.target.id, v = e.target.value;
+  if (id === 'f-amount') { D.amount = v; if (D.err) { D.err = ''; D.warn = false; D.dupOk = false; const er = $('#formWrap .err'); if (er) er.remove(); const sb = $('#formWrap [data-a=fsave]'); if (sb) sb.innerHTML = ic('check', 20) + ' ' + (D.editId ? t('update') : t('save')); } }
+  else if (id === 'f-note') { D.note = v; D.dupOk = false; }
+  else if (id === 'f-date') { D.date = v; }
+  else if (id === 'f-time') { D.time = v; D.timeTouched = true; }
+  else if (id === 'hq') { H.q = v; H.limit = 100; $('#hist-out').innerHTML = histOut(); }
+  else if (id === 'w-name') WD.name = v; else if (id === 'w-emoji') WD.emoji = v; else if (id === 'w-init') WD.initial = v; else if (id === 'w-actual') WD.actual = v; else if (id === 'w-color') { WD.color = v; }
+  else if (id === 'c-name') CD.name = v; else if (id === 'c-emoji') CD.emoji = v; else if (id === 'c-color') CD.color = v;
+  else if (id === 'imp-text') IMP = null;
+  else if (id === 'rs-in') { $('#rs-btn').disabled = v.trim() !== t('reset_word'); }
+});
+document.addEventListener('change', e => {
+  const el = e.target, id = el.id;
+  if (id === 'hfrom') { H.from = el.value; render(); } else if (id === 'hto') { H.to = el.value; render(); }
+  else if (id === 'f-date') { D.date = el.value; }
+  else if (id === 's-name') { S.settings.name = el.value.trim(); saveSettings(); toast(t('saved')); }
+  else if (id === 's-app') { S.settings.appName = el.value.trim() || null; saveSettings(); applyTheme(); toast(t('saved')); }
+  else if (id === 's-accent') { S.settings.accent = el.value; saveSettings(); render(); }
+  else if (id === 'avatarIn' && el.files[0]) { pickAvatar(el.files[0]); el.value = ''; }
+  else if (id === 'imp-file' && el.files[0]) { const r = new FileReader(); r.onload = () => { $('#imp-text').value = String(r.result); impCheck(); }; r.readAsText(el.files[0]); }
+  else if (el.dataset.a === 'show') { S.settings.show[el.dataset.k] = el.checked; saveSettings(); }
+  else if (el.dataset.a === 'neg') { S.settings.allowNegative = el.checked; saveSettings(); }
+});
+function pickAvatar(file) {
+  const img = new Image(), u = URL.createObjectURL(file);
+  img.onload = () => { const s = 192, cv = document.createElement('canvas'); cv.width = cv.height = s; const m = Math.min(img.width, img.height); cv.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, s, s); S.settings.avatar = cv.toDataURL('image/jpeg', 0.85); saveSettings(); URL.revokeObjectURL(u); render(); };
+  img.onerror = () => toast(t('err_img')); img.src = u;
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetOpen) closeSheet(); if (e.key === 'Enter' && e.target.id === 'f-amount') { e.preventDefault(); saveDraft(); } });
+window.addEventListener('hashchange', () => { const m = /^#tab-(\w+)$/.exec(location.hash); if (m && TABS.includes(m[1]) && m[1] !== TAB && S.ready) { TAB = m[1]; render(); } });
+let lastDay = todayStr();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.ready && todayStr() !== lastDay) { lastDay = todayStr(); render(); } });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (TAB === 'settings') render(); });
+window.onSaveError = e => toast(t('err_save') + ' (' + (e && e.name ? e.name : 'error') + ')', null, null, true);
+
+/* ================= boot ================= */
+async function boot() {
+  try {
+    if (window.__ahxGate) await window.__ahxGate.p;
+    await loadAll();
+    try { if (navigator.storage && navigator.storage.persist) S.persisted = await navigator.storage.persist(); } catch (e) { /* optional */ }
+    const m = /^#tab-(\w+)$/.exec(location.hash); if (m && TABS.includes(m[1])) TAB = m[1];
+    D = newDraft('expense'); render();
+    if (!S.settings.onboarded) openWelcome();
+    if (window.self === window.top && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('./sw.js').catch(() => { });
+  } catch (e) {
+    console.error(e); $('#view').innerHTML = `<div class="card" style="margin-top:30px"><b>⚠️ Could not start the app</b><p class="muted">${esc(e.message || e)}</p><button class="btn" onclick="location.reload()">Reload</button></div>`;
+  }
+}
+window.AH = { S, calc, summarize, addTx, updateTx, trashTx, restoreTx, go, render, money, parseMoney, toCSV, backupObj, parseBackup, replaceAll };
+boot();
+/* keep data safe: ask for persistent storage again on first touch, and ask the user to install */
+addEventListener('pointerup', async () => { try { if (navigator.storage && navigator.storage.persist) S.persisted = await navigator.storage.persist(); } catch (e) { /* optional */ } }, { once: true });
+(() => {
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;
+  const box = document.createElement('div'); box.id = 'keep';
+  box.innerHTML = '<b>ডেটা নিরাপদ রাখতে অ্যাপটি ইনস্টল করুন</b><br>ব্রাউজার মেনু → “Add to Home screen / Install app”। ব্রাউজারের “Clear data” দিলে হিসাব মুছে যাবে।<br><button class="btn" style="margin-top:8px">ইনস্টল করুন</button> <button class="btn ghost" style="margin-top:8px">পরে</button>';
+  const [ok, later] = box.querySelectorAll('button');
+  ok.onclick = () => { if (installEvt) { installEvt.prompt(); installEvt = null; box.remove(); } else alert('Chrome-এর ⋮ মেনু থেকে “Add to Home screen” চাপুন।'); };
+  later.onclick = () => box.remove();
+  const v = document.getElementById('view'); v.parentNode.insertBefore(box, v);
+})();
+
+</script>
+<script src="theme.js"></script>
+<script src="js/xcore.js"></script>
+<script src="js/xdesigns.js"></script>
+<script src="js/xcharts.js"></script>
+<script src="js/xhome.js"></script>
+<script src="js/xbudget.js"></script>
+<script src="js/xsmart.js"></script>
+<script src="js/xanalytics.js"></script>
+<script src="js/xreports.js"></script>
+<script src="js/xsecurity.js"></script>
+<script src="js/xdata.js"></script>
+<script src="js/xstudio.js"></script>
+<script src="js/xboot.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/cloud.js"></script>
+</body></html>
